@@ -152,13 +152,15 @@ Or open the folder in Android Studio and run the `app` configuration.
 | `./gradlew assembleRelease` | Build a minified release APK/AAB |
 | `./gradlew clean` | Delete build outputs |
 
-CI runs lint, unit tests, and a debug build on every push and pull request. See
+CI runs lint, unit tests, a debug build, and a release build on every push and pull
+request. See
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for release signing and troubleshooting.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) — layers, data flows, Firestore schema, debt
 - [Development guide](docs/DEVELOPMENT.md) — setup, commands, CI, releases
+- [December 2026 audit](docs/AUDIT-2026-12.md) — issue verification, open defects, house-rule status
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, pull requests
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)

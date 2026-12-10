@@ -30,8 +30,15 @@ class UserRepository(
                 lastName = lastName
             )
 
-            // Save user to Firestore using UID as document ID
-            saveUserToFirestore(user)
+            // Save user to Firestore using UID as document ID. If this fails, delete the
+            // auth user: login() needs the profile document, so keeping the account
+            // would block both a retry and a sign-in.
+            try {
+                saveUserToFirestore(user)
+            } catch (e: Exception) {
+                runCatching { firebaseUser.delete().await() }
+                throw e
+            }
 
             Result.Success(user)
         } catch (e: Exception) {

@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.myapp.tadu.data.TaskDatabase
 import com.myapp.tadu.data.TaskRepository
-import com.myapp.tadu.data.remote.TaskCloudService
+import com.myapp.tadu.data.remote.FirestoreTaskCloudService
 import com.myapp.tadu.notifications.AndroidReminderScheduler
 import com.myapp.tadu.notifications.ReminderScheduler
 
@@ -19,7 +19,7 @@ object Graph {
     val taskRepository by lazy {
         TaskRepository(
             taskDao = database.taskDao(),
-            cloudService = TaskCloudService()
+            cloudService = FirestoreTaskCloudService(),
         )
     }
 

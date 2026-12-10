@@ -60,6 +60,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        // The UI uses java.time, which is API 26+. Desugaring keeps API 24 and 25 working.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -90,6 +92,11 @@ ksp {
 }
 
 dependencies {
+    // ----------------------
+    // Java 11+ APIs on API 24/25 (java.time)
+    // ----------------------
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
     // ----------------------
     // Firebase (versions come from the BOM)
     // ----------------------
@@ -144,6 +151,7 @@ dependencies {
     // Testing
     // ----------------------
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

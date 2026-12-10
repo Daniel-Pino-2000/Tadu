@@ -12,6 +12,11 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - MIT license.
 - Contributor guide, code of conduct, security policy, and agent/house rules.
 - Architecture and development documentation under `docs/`.
+- December 2026 audit report (`docs/AUDIT-2026-12.md`) that verifies the open issues
+  against the code and lists the remaining house-rule gaps.
+- Ready-to-file issue backlog for the audit findings (`docs/AUDIT-2026-12-ISSUES.md`).
+- JVM tests for `TaskRepository` and `TaskViewModel`, with in-memory fakes for the task
+  DAO, the cloud service, and the reminder scheduler.
 - GitHub issue templates, pull request template, CODEOWNERS, and Dependabot config.
 - CI workflow running lint, unit tests, and a debug build.
 - Least-privilege Firestore security rules and Firebase CLI config.
@@ -21,12 +26,32 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Enabled core library desugaring so `java.time` works on API 24 and 25.
+- `TaskCloudService` is now an interface. `FirestoreTaskCloudService` catches cloud
+  failures and returns `Result.Error` instead of throwing.
+- `TaskRepository.addTask` returns the stored task so callers can use the generated id.
+- Repository writes no longer wait for Firestore. The local write completes first and
+  the mirror runs in the background.
+- `TaskDao.addTask` no longer hides a duplicate id.
+- Android Auto Backup is off. Task data and Firebase auth state are excluded from cloud
+  backup and device transfer.
+- CI now builds the release variant as well as the debug one.
 - Consolidated all dependency versions into the Gradle version catalog.
 - Migrated Room's annotation processor from kapt to KSP.
 - Enabled Gradle parallel builds, build caching, and configuration cache.
 - Renamed the Gradle root project from `ToDoList` to `Tadu`.
 - Updated the README to reflect Firestore (not Cloud Storage) and current setup steps.
 - Replaced the generated unit-test sample with a real `Result` test.
+
+### Fixed
+
+- Startup crash on Android 7.0/7.1: `NotificationChannel` is created only on API 26+.
+- Reminders for new tasks used task id `0`, so a second new reminder replaced the first.
+- A Firestore failure during a task write or a sync no longer crashes the app.
+- A failed profile write during sign-up no longer leaves an account that cannot sign in.
+- A deadline that cannot be parsed, for example on a non-English device, no longer
+  crashes the task list. Showing the raw value is temporary until deadlines are stored
+  as timestamps.
 
 ### Removed
 

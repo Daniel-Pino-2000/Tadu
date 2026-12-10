@@ -1,0 +1,112 @@
+package com.myapp.tadu.data
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+/**
+ * In-memory [TaskDao] for JVM tests.
+ *
+ * The read queries mirror the SQL in [TaskDao]. Writes that no test needs yet fail
+ * loudly, so a test cannot silently depend on behaviour this fake does not model.
+ */
+class FakeTaskDao : TaskDao() {
+
+    private val tasks = linkedMapOf<Long, Task>()
+    private val rows = MutableStateFlow<List<Task>>(emptyList())
+
+    /** Every stored row, in insertion order. */
+    fun snapshot(): List<Task> = rows.value
+
+    private fun publish() {
+        rows.value = tasks.values.toList()
+    }
+
+    override suspend fun addTask(taskEntity: Task) {
+        check(!tasks.containsKey(taskEntity.id)) { "duplicate id ${taskEntity.id}" }
+        tasks[taskEntity.id] = taskEntity
+        publish()
+    }
+
+    override suspend fun upsertTask(task: Task) {
+        tasks[task.id] = task
+        publish()
+    }
+
+    override fun getAllTasks(): Flow<List<Task>> = rows
+
+    override fun getTaskById(id: Long): Flow<Task> = rows.map { list ->
+        list.firstOrNull { it.id == id } ?: error("No task with id $id")
+    }
+
+    override suspend fun clearAllTasks() {
+        tasks.clear()
+        publish()
+    }
+
+    override fun getActiveTasks(): Flow<List<Task>> = rows.map { list ->
+        list.filter { !it.isDeleted }
+    }
+
+    override fun getPendingTasks(): Flow<List<Task>> = rows.map { list ->
+        list.filter { !it.isDeleted && !it.isCompleted }
+    }
+
+    override fun getTasksWithReminders(): Flow<List<Task>> = rows.map { list ->
+        list.filter { it.reminderTime != null && !it.isDeleted && !it.isCompleted }
+    }
+
+    override fun getDeletedTasks(): Flow<List<Task>> = rows.map { list ->
+        list.filter { it.isDeleted && !it.isCompleted }
+    }
+
+    override fun getCompletedTasks(): Flow<List<Task>> = rows.map { list ->
+        list.filter { !it.isDeleted && it.isCompleted }
+    }
+
+    override fun getFinishedTasks(): Flow<List<Task>> = rows.map { list ->
+        list.filter { it.isDeleted || it.isCompleted }
+    }
+
+    override fun getPendingTaskCount(): Flow<Int> = getPendingTasks().map { it.size }
+
+    override fun getCompletedTaskCount(): Flow<Int> = getCompletedTasks().map { it.size }
+
+    override fun getAllLabels(): Flow<List<String>> = rows.map { list ->
+        list.filter { !it.isDeleted }.map { it.label }.distinct().sorted()
+    }
+
+    override fun getTasksByLabel(label: String): Flow<List<Task>> = rows.map { list ->
+        list.filter { it.label == label && !it.isDeleted }
+    }
+
+    override suspend fun updateATask(taskEntity: Task) {
+        notUsed()
+    }
+
+    override suspend fun deleteATask(taskEntity: Task) {
+        notUsed()
+    }
+
+    override suspend fun softDeleteTask(id: Long, timestamp: Long) {
+        notUsed()
+    }
+
+    override suspend fun markTaskCompleted(id: Long, timestamp: Long) {
+        notUsed()
+    }
+
+    override suspend fun markTaskPending(id: Long) {
+        notUsed()
+    }
+
+    override suspend fun restoreTask(id: Long) {
+        notUsed()
+    }
+
+    override suspend fun permanentlyDeleteOldTasks(cutoffTime: Long) {
+        notUsed()
+    }
+
+    private fun notUsed(): Nothing = error("FakeTaskDao does not implement this write")
+}

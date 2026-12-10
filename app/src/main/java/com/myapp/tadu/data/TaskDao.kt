@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 abstract class TaskDao {
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    // ABORT is deliberate: a duplicate id must fail loudly instead of dropping the row.
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     abstract suspend fun addTask(taskEntity: Task)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
