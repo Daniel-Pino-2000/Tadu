@@ -5,39 +5,46 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.myapp.tadu.Graph
-import com.myapp.tadu.data.TaskRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+/**
+ * Reschedules reminders after events that clear or move them: a reboot, an app update,
+ * a clock change, or a time zone change.
+ */
 class BootReceiver : BroadcastReceiver() {
+
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
-            Log.d("BootReceiver", "Device rebooted — rescheduling reminders")
+        val action = intent?.action ?: return
+        if (action !in RESCHEDULE_ACTIONS) return
 
-            val taskRepository = Graph.taskRepository
-            val scheduler = AndroidReminderScheduler(context)
+        Log.d(TAG, "Received $action — rescheduling reminders")
 
-            CoroutineScope(Dispatchers.IO).launch {
-                // Reschedule reminders
-                rescheduleReminders(taskRepository, scheduler)
+        // goAsync() keeps the process alive until finish() is called. Without it the
+        // system may kill the process as soon as onReceive returns, and the alarms the
+        // coroutine would set are lost.
+        val pendingResult = goAsync()
 
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                Graph.reminderRescheduleManager.rescheduleAll()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error rescheduling reminders after $action", e)
+            } finally {
+                pendingResult.finish()
             }
         }
     }
 
-    private suspend fun rescheduleReminders(taskRepository: TaskRepository, scheduler: AndroidReminderScheduler) {
-        try {
-            val now = System.currentTimeMillis()
-            val tasks = taskRepository.getTasksWithReminders().first()
+    companion object {
+        private const val TAG = "BootReceiver"
 
-            val validTasks = tasks.filter { it.reminderTime != null && it.reminderTime!! > now }
-            validTasks.forEach { scheduler.schedule(it) }
-
-            Log.d("BootReceiver", "Rescheduled ${validTasks.size} reminder(s)")
-        } catch (e: Exception) {
-            Log.e("BootReceiver", "Error rescheduling reminders", e)
-        }
+        private val RESCHEDULE_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+        )
     }
 }

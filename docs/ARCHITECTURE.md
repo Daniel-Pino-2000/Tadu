@@ -72,8 +72,12 @@ collects them, so database changes recompose the UI automatically.
    inexact alarm when exact alarms are not permitted).
 3. The `PendingIntent` request code is `task.id.toInt()`, so a task's alarm can be
    replaced or cancelled deterministically.
-4. `ReminderReceiver` builds and posts the notification; `BootReceiver` re-schedules
-   pending reminders after `BOOT_COMPLETED`.
+4. `ReminderReceiver` builds and posts the notification. `BootReceiver` and app start
+   call `ReminderRescheduleManager.rescheduleAll()`, which cancels every tracked alarm
+   and schedules each future reminder again. It runs after a reboot, an app update, a
+   clock change, a time zone change, and when notifications are disabled or enabled.
+5. `AndroidReminderScheduler` records the request code of every alarm it sets, so
+   `cancelAll()` can clear alarms whose task rows are already gone.
 
 ## Data model
 
@@ -156,10 +160,12 @@ These are deliberate starting points for future improvements, not blockers:
 4. **Long task IDs derived from UUID bits.** IDs are generated with
    `UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE`. Collisions are unlikely
    but not impossible; a string UUID would remove the risk.
-5. **Unstructured coroutine scope.** `AndroidReminderScheduler` creates its own
-   `CoroutineScope` per schedule call. Inject an application scope instead.
-6. **Stubbed bulk cancel.** `cancelAllReminders()` only logs; track scheduled alarms or
-   cancel by task list when notifications are disabled.
+5. **Reminder policy in three owners.** The "future only + notifications on" rule is
+   checked in `ReminderRescheduleManager`, `AndroidReminderScheduler`, and the
+   `TaskViewModel` write methods. Move it into one place.
+6. **No alarm reconciliation by id.** `rescheduleAll()` cancels and rebuilds the whole
+   schedule. Tracking which task needs which alarm would avoid resetting every alarm on
+   each launch.
 7. **Hardcoded strings.** Only `app_name` lives in `strings.xml`. Extract user-facing
    text for localisation and lint cleanliness.
 8. **Material 2 and Material 3 coexist.** Plan a single design-system migration.

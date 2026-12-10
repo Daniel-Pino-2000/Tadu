@@ -109,22 +109,6 @@ class TaskViewModel(
         taskHasBeenChanged = true
     }
 
-    fun scheduleAllReminders() {
-        viewModelScope.launch {
-            getTasksWithReminders.collect { tasks ->
-                tasks
-                    .filter { it.reminderTime != null && it.reminderTime!! > System.currentTimeMillis() }
-                    .forEach { task ->
-                        reminderScheduler.schedule(task)
-                    }
-            }
-        }
-    }
-
-
-
-
-
     fun resetFormFields() {
         taskTitleState = ""
         taskDescriptionState = ""
