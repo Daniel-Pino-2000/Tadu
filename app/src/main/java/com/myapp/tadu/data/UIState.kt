@@ -4,7 +4,14 @@ data class UiState(
     val showBottomSheet: Boolean = false,
     val taskBeingEdited: Boolean = false,
     val showDatePicker: Boolean = false,
-    val taskToUpdate: Task = Task(0, "", "", 0L, "4", ""),
+    val taskToUpdate: Task = Task(
+        id = 0L,
+        title = "",
+        description = "",
+        date = 0L,
+        address = "",
+        priority = "",
+    ),
     val currentId: Long = 0L
 )
 
