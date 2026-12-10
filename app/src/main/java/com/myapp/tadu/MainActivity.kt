@@ -84,7 +84,6 @@ class MainActivity : ComponentActivity() {
             // Streamlined loading sequence
             LaunchedEffect(settingsState.settingsLoaded) {
                 if (settingsState.settingsLoaded) {
-                    delay(500) // Shorter delay for snappier feel
                     showMainContent = true
                 }
             }
