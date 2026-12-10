@@ -52,6 +52,13 @@ firebase deploy --only firestore:rules
 
 Review rule changes carefully: a permissive rule can expose every user's tasks.
 
+## Data at rest
+
+Task contents live in the app-private Room database and in the user's Firestore
+collection. Android Auto Backup is disabled, so the database and the Firebase auth state
+are not copied to cloud backups or to another device. Uninstalling the app removes the
+local copy; Firestore keeps the signed-in user's tasks.
+
 ## Dependency security
 
 Dependabot is configured for Gradle dependencies and GitHub Actions. Enable Dependabot

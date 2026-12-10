@@ -10,6 +10,7 @@
 | Kotlin | 2.0.21 |
 | compileSdk / targetSdk | 35 |
 | minSdk | 24 |
+| Java API desugaring | core library desugaring via `desugar_jdk_libs` 2.1.5 (`java.time` on API 24/25) |
 | Android Studio | Meerkat Feature Drop (2024.3.2) or newer recommended |
 
 Use the Gradle wrapper (`./gradlew`) so everyone builds with the same Gradle version.
@@ -48,7 +49,7 @@ Run `./gradlew tasks` to list everything available.
 1. Validates the Gradle wrapper checksum.
 2. Creates `app/google-services.json` from the placeholder example (CI has no real
    Firebase project).
-3. Runs `lintDebug`, `testDebugUnitTest`, and `assembleDebug`.
+3. Runs `lintDebug`, `testDebugUnitTest`, `assembleDebug`, and `assembleRelease`.
 4. Uploads lint/test reports when a step fails.
 
 Keep the build green. A pull request should not be merged with failing checks.
@@ -60,6 +61,8 @@ Keep the build green. A pull request should not be merged with failing checks.
 3. Commit, tag the release (`git tag vX.Y.Z`), and push the tag.
 4. Build the release bundle: `./gradlew bundleRelease` (output under
    `app/build/outputs/bundle/release/`).
+5. Smoke-test on the minimum supported API (24): the app must start, create a task, and
+   schedule a reminder. CI builds the release variant but cannot run it.
 
 ### Release signing
 

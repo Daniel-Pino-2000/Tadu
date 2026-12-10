@@ -270,16 +270,14 @@ fun DeadlineItem(task: Task, currentRoute: String) {
     val yesterday = today.minusDays(1)
     val tomorrow = today.plusDays(1)
 
-    // Parse the date – assume task.deadline may or may not have a year
-    val parsedDate = try {
-        // Try parsing with year first
-        LocalDate.parse(task.deadline, formatterWithYear)
-    } catch (e: Exception) {
-        // If no year is provided, assume current year
-        LocalDate.parse("${task.deadline} $currentYear", formatterWithYear)
-    }
+    // The deadline is stored as display text, so parsing can fail (non-English locale,
+    // malformed value). Never throw during composition: fall back to the raw value.
+    val parsedDate = runCatching { LocalDate.parse(task.deadline, formatterWithYear) }
+        .recoverCatching { LocalDate.parse("${task.deadline} $currentYear", formatterWithYear) }
+        .getOrNull()
 
     val dateStatus: String = when {
+        parsedDate == null -> "Unknown"
         parsedDate.isEqual(today) -> "Today"
         parsedDate.isEqual(yesterday) -> "Yesterday"
         parsedDate.isBefore(today) -> "Past"
@@ -295,10 +293,12 @@ fun DeadlineItem(task: Task, currentRoute: String) {
     }
 
     // Build display text
-    val dateText = when (dateStatus) {
-        "Today", "Yesterday", "Tomorrow" -> dateStatus
-        else -> {
-            if (parsedDate.year != currentYear) {
+    val dateText = if (parsedDate == null) {
+        task.deadline
+    } else {
+        when (dateStatus) {
+            "Today", "Yesterday", "Tomorrow" -> dateStatus
+            else -> if (parsedDate.year != currentYear) {
                 parsedDate.format(formatterWithYear) // include year
             } else {
                 parsedDate.format(formatterWithoutYear) // omit year

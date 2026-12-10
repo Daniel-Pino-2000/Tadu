@@ -24,7 +24,8 @@ code and avoid drive-by rewrites of unrelated code.
 ./gradlew connectedDebugAndroidTest  # when a device is available
 ```
 
-CI runs lint, unit tests, and `assembleDebug`. Do not merge with a red build.
+CI runs lint, unit tests, `assembleDebug`, and `assembleRelease`. Do not merge with a
+red build.
 
 ## Architecture rules
 

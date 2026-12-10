@@ -36,7 +36,7 @@ small enough that adding one is optional.
 
 ### App start and authentication
 
-1. `TaskListApp.onCreate()` creates the notification channel and calls
+1. `TaskListApp.onCreate()` creates the notification channel (API 26+ only) and calls
    `Graph.provide(context)`.
 2. `MainActivity` observes the Firebase auth state through `AuthViewModel`.
 3. When a user is present, `MainActivity` calls `TaskRepository.syncFromCloud()`,
@@ -50,6 +50,12 @@ small enough that adding one is optional.
 performs the Room operation first, then mirrors the resulting task to Firestore via
 `TaskCloudService.saveTask()` (or `deleteTask()` for hard deletes). Reminder
 scheduling is handled by the ViewModel around those calls.
+
+`TaskRepository.addTask()` assigns the task id and returns the stored task, so the
+ViewModel schedules the reminder from the instance that has the real id.
+`FirestoreTaskCloudService` catches Firestore failures and returns `Result.Error`, so a
+failed mirror never reaches the UI as an exception and the local write still stands.
+There is no retry queue yet (see debt below).
 
 ### Task reads
 
@@ -106,6 +112,13 @@ owning user. Deploy them with `firebase deploy --only firestore:rules`.
 - `accent_color_index` — palette index (never a raw colour)
 - `notifications_enabled` — global reminder toggle
 
+## Backup
+
+Android Auto Backup is off (`android:allowBackup="false"`). The Room database holds
+private task text and the app preferences hold the Firebase auth state, so neither is
+eligible for cloud backup or device-to-device transfer. Tadu relies on Firestore for
+cross-device data instead.
+
 ## Testing strategy
 
 - **Unit tests** (`app/src/test`) target pure logic and repository/ViewModel behaviour
@@ -131,10 +144,10 @@ owning user. Deploy them with `firebase deploy --only firestore:rules`.
 
 These are deliberate starting points for future improvements, not blockers:
 
-1. **Best-effort cloud sync.** Firestore writes are not queued or retried. A write made
-   offline is only mirrored on the next successful repository call; there is no
-   conflict resolution or `updatedAt` field. An outbox table plus WorkManager would
-   make sync durable.
+1. **Best-effort cloud sync.** Firestore failures are caught and returned as
+   `Result.Error`, but writes are not queued or retried. A write made offline is only
+   mirrored on the next successful repository call; there is no conflict resolution or
+   `updatedAt` field. An outbox table plus WorkManager would make sync durable.
 2. **Mutable `Task` model.** The entity uses `var` properties. Prefer immutable `val`
    properties with `copy()` to reduce accidental shared-state bugs.
 3. **Full-pull sync.** `syncFromCloud()` upserts remote tasks but does not remove local

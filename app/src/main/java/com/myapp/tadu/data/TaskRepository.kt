@@ -1,17 +1,34 @@
 package com.myapp.tadu.data
 
+import com.myapp.tadu.data.remote.Result
 import com.myapp.tadu.data.remote.TaskCloudService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 class TaskRepository(
     private val taskDao: TaskDao,
-    private val cloudService: TaskCloudService
+    private val cloudService: TaskCloudService,
+    /**
+     * Runs the best-effort Firestore mirror. Local writes happen on the caller's
+     * coroutine, so a slow or offline network never delays the local result.
+     */
+    private val syncScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
-    // Add a new task
-    suspend fun addTask(task: Task) {
-        // Assign a stable ID if this is a new task (id = 0 means Room will auto-generate)
+    /**
+     * Inserts a new task and mirrors it to the cloud.
+     *
+     * The id is assigned here when the caller leaves it at `0`, so the returned instance
+     * is the only one that carries the real id. Callers must use it for follow-up work,
+     * for example scheduling the task's reminder.
+     */
+    suspend fun addTask(task: Task): Task {
+        // Assign a stable id if this is a new task. A random Long keeps ids unique
+        // across devices, which a Room auto-increment value would not.
         val taskWithId = if (task.id == 0L) {
             task.copy(id = UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE)
         } else {
@@ -19,7 +36,8 @@ class TaskRepository(
         }
 
         taskDao.addTask(taskWithId)
-        cloudService.saveTask(taskWithId)
+        mirror { cloudService.saveTask(taskWithId) }
+        return taskWithId
     }
 
     // Get tasks
@@ -37,53 +55,69 @@ class TaskRepository(
     suspend fun softDeleteTask(taskId: Long) {
         taskDao.softDeleteTask(taskId)
         val task = taskDao.getTaskById(taskId).first()
-        cloudService.saveTask(task)
+        mirror { cloudService.saveTask(task) }
     }
 
     // Mark a task as completed
     suspend fun markTaskCompleted(taskId: Long) {
         taskDao.markTaskCompleted(taskId)
         val task = taskDao.getTaskById(taskId).first()
-        cloudService.saveTask(task)
+        mirror { cloudService.saveTask(task) }
     }
 
     // Mark a task as pending (uncompleted)
     suspend fun markTaskPending(taskId: Long) {
         taskDao.markTaskPending(taskId)
         val task = taskDao.getTaskById(taskId).first()
-        cloudService.saveTask(task)
+        mirror { cloudService.saveTask(task) }
     }
 
     // Restore a deleted task
     suspend fun restoreTask(taskId: Long) {
         taskDao.restoreTask(taskId)
         val task = taskDao.getTaskById(taskId).first()
-        cloudService.saveTask(task)
+        mirror { cloudService.saveTask(task) }
     }
 
     // Update a task
     suspend fun updateATask(task: Task) {
         taskDao.updateATask(task)
-        cloudService.saveTask(task)
+        mirror { cloudService.saveTask(task) }
     }
 
     // Delete a task permanently
     suspend fun deleteATask(task: Task) {
         taskDao.deleteATask(task)
-        cloudService.deleteTask(task)
+        mirror { cloudService.deleteTask(task) }
     }
 
-    // Sync all tasks from cloud safely
-    suspend fun syncFromCloud() {
-        val cloudTasks = cloudService.getAllTasks()
-        cloudTasks.forEach { task ->
-            taskDao.upsertTask(task)
+    /**
+     * Pulls the cloud copy into Room.
+     *
+     * Room stays the source of truth, so a failed pull leaves the local rows untouched
+     * and only reports `false`. Merge rules for edits made on two devices are still open
+     * (see `docs/ARCHITECTURE.md`).
+     */
+    suspend fun syncFromCloud(): Boolean = when (val result = cloudService.getAllTasks()) {
+        is Result.Success -> {
+            result.data.forEach { taskDao.upsertTask(it) }
+            true
         }
+        is Result.Error -> false
     }
 
-    // TaskRepository.kt
     suspend fun clearLocalTasks() {
         taskDao.clearAllTasks()
     }
 
+    /**
+     * Mirrors one write to Firestore without blocking the caller.
+     *
+     * A Firestore write does not complete while the device is offline, so awaiting it
+     * would stop a new task's reminder from being scheduled. Failures are logged by the
+     * cloud service; the outbox in `docs/ARCHITECTURE.md` will make retries durable.
+     */
+    private fun mirror(write: suspend () -> Unit) {
+        syncScope.launch { write() }
+    }
 }

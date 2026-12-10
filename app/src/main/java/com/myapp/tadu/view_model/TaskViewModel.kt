@@ -14,6 +14,7 @@ import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.UiState
 import com.myapp.tadu.navigation.Screen
 import com.myapp.tadu.notifications.ReminderScheduler
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +24,8 @@ import kotlinx.coroutines.launch
 
 class TaskViewModel(
     private val taskRepository: TaskRepository = Graph.taskRepository,
-    private val reminderScheduler: ReminderScheduler
+    private val reminderScheduler: ReminderScheduler,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     var taskHasBeenChanged by mutableStateOf(false)
@@ -161,17 +163,17 @@ class TaskViewModel(
     val getAllLabels: Flow<List<String>> = taskRepository.getAllLabels()
 
     fun addTask(task: Task) {
-        viewModelScope.launch(Dispatchers.IO) {
-            taskRepository.addTask(task)
-            // Schedule reminder if time is set and in future
-            if (task.reminderTime != null && task.reminderTime!! > System.currentTimeMillis()) {
-                reminderScheduler.schedule(task)
+        viewModelScope.launch(ioDispatcher) {
+            // The repository assigns the id, so schedule from the returned instance:
+            // the alarm's request code and the notification payload both use it.
+            val savedTask = taskRepository.addTask(task)
+            val reminderTime = savedTask.reminderTime
+            if (reminderTime != null && reminderTime > System.currentTimeMillis()) {
+                reminderScheduler.schedule(savedTask)
             }
         }
         resetFormFields()
         resetUiState()
-
-
     }
 
 
@@ -180,7 +182,7 @@ class TaskViewModel(
     }
 
     fun updateTask(updatedTask: Task) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             // Get the existing task (with old reminder info)
             val oldTask = taskRepository.getTaskById(updatedTask.id).firstOrNull()
 
@@ -202,7 +204,7 @@ class TaskViewModel(
 
 
     fun permanentlyDeleteTask(task: Task) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             if (task.reminderTime != null) {
                 reminderScheduler.cancel(task)
             }
@@ -211,7 +213,7 @@ class TaskViewModel(
     }
 
     fun deleteTask(taskId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val task = taskRepository.getTaskById(taskId).firstOrNull()
             if (task?.reminderTime != null) {
                 reminderScheduler.cancel(task)
@@ -222,7 +224,7 @@ class TaskViewModel(
 
 
     fun completeTask(taskId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val task = taskRepository.getTaskById(taskId).firstOrNull()
 
             if (task?.reminderTime != null) {
@@ -233,7 +235,7 @@ class TaskViewModel(
     }
 
     fun restoreTask(taskId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val task = taskRepository.getTaskById(taskId).firstOrNull()
 
             if (task?.reminderTime != null) {
