@@ -24,10 +24,10 @@ fun ensureReminderChannel(context: Context) {
 
     val channel = NotificationChannel(
         CHANNEL_ID,
-        CHANNEL_NAME,
+        context.getString(R.string.notification_channel_name),
         NotificationManager.IMPORTANCE_HIGH,
     ).apply {
-        description = CHANNEL_DESCRIPTION
+        description = context.getString(R.string.notification_channel_description)
         enableLights(true)
         enableVibration(true)
         setShowBadge(true)

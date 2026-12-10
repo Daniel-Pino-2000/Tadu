@@ -43,6 +43,10 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Updated the README to reflect Firestore (not Cloud Storage) and current setup steps.
 - Replaced the generated unit-test sample with a real `Result` test.
 - Removed the unused `READ_CALENDAR`, `WRITE_CALENDAR`, and `WAKE_LOCK` permissions.
+- The reminder channel name and description come from `strings.xml`, and one function
+  creates the channel.
+- The app can rotate: `MainActivity` no longer locks itself to portrait.
+- TalkBack announces the add-task, overflow, and delete-history buttons.
 
 ### Fixed
 
