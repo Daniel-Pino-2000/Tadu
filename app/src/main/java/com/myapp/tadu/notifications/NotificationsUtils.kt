@@ -14,8 +14,27 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.myapp.tadu.R
 
-private const val CHANNEL_NAME = "Task Reminders"
-private const val CHANNEL_DESCRIPTION = "Reminders for your scheduled tasks"
+/**
+ * Creates the reminder channel. Channels need API 26 and the manifest still supports
+ * API 24, so the call must be guarded: `@RequiresApi` does not stop a call at runtime.
+ * The platform ignores repeats, so app start and the notification code both call this.
+ */
+fun ensureReminderChannel(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+
+    val channel = NotificationChannel(
+        CHANNEL_ID,
+        CHANNEL_NAME,
+        NotificationManager.IMPORTANCE_HIGH,
+    ).apply {
+        description = CHANNEL_DESCRIPTION
+        enableLights(true)
+        enableVibration(true)
+        setShowBadge(true)
+    }
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    manager.createNotificationChannel(channel)
+}
 
 fun showNotification(
     context: Context,
@@ -42,23 +61,7 @@ fun showNotification(
             return
         }
 
-        // Create notification channel if needed (Android 8.0+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = CHANNEL_DESCRIPTION
-                enableLights(true)
-                enableVibration(true)
-                setShowBadge(true)
-            }
-
-            val manager =
-                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(channel)
-        }
+        ensureReminderChannel(context)
 
         // Intent to open MainActivity when tapped
         val intent = try {
