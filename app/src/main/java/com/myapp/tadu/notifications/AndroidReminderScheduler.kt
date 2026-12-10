@@ -141,7 +141,8 @@ class AndroidReminderScheduler(
         }
     }
 
-    private fun reminderIntent(task: Task) = Intent(context, ReminderReceiver::class.java).apply {
+    /** Shared with the device tests so they cancel and look up the same PendingIntent. */
+    internal fun reminderIntent(task: Task) = Intent(context, ReminderReceiver::class.java).apply {
         putExtra("TASK_ID", task.id)
         putExtra("TASK_TITLE", task.title)
         putExtra("TASK_DESCRIPTION", task.description)
