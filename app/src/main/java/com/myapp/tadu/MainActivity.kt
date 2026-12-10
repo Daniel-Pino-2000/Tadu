@@ -1,6 +1,5 @@
 package com.myapp.tadu
 
-import android.app.AlarmManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.auth.FirebaseAuth
 import com.myapp.tadu.Graph.taskRepository
@@ -41,6 +41,7 @@ import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.settings.createSettingsRepository
 import com.myapp.tadu.settings.SettingsViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -185,10 +186,16 @@ class MainActivity : ComponentActivity() {
             onDispose { auth.removeAuthStateListener(listener) }
         }
 
-        // Only sync from cloud if user is logged in
-        LaunchedEffect(isLoggedIn) {
+        // Pull cloud tasks first, then rebuild the alarm schedule. Doing both in one
+        // effect keeps the order: a reminder that only exists in the cloud still gets
+        // an alarm on this run instead of waiting for the next launch. The effect also
+        // runs when the notification toggle changes, which schedules or cancels alarms.
+        LaunchedEffect(isLoggedIn, settingsState.settingsLoaded, settingsState.notificationsEnabled) {
             if (isLoggedIn) {
                 taskRepository.syncFromCloud()
+            }
+            if (settingsState.settingsLoaded) {
+                Graph.reminderRescheduleManager.rescheduleAll()
             }
         }
 
@@ -277,12 +284,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
-        // Check permissions when returning to app (user might have changed settings)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val alarmManager = getSystemService(AlarmManager::class.java)
-            if (!alarmManager.canScheduleExactAlarms()) {
-                // Permissions might have been revoked
-            }
+        // The POST_NOTIFICATIONS grant is a system setting, and DataStore does not change
+        // when the user returns from the system dialog. Rebuild the schedule here so a
+        // reminder created before the grant gets an alarm as soon as the grant exists.
+        lifecycleScope.launch {
+            runCatching { Graph.reminderRescheduleManager.rescheduleAll() }
         }
     }
 }

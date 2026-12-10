@@ -57,6 +57,11 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - A deadline that cannot be parsed, for example on a non-English device, no longer
   crashes the task list. Showing the raw value is temporary until deadlines are stored
   as timestamps.
+- Reminders survive a reboot, an app update, a clock change, and a time zone change.
+  The app reschedules them on start and when notifications are enabled again, and
+  cancels pending alarms when notifications are turned off.
+- Logging out cancels pending reminder alarms, so a signed-out account no longer gets
+  notifications.
 
 ### Removed
 

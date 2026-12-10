@@ -104,6 +104,10 @@ class AuthViewModel(
      */
     fun logout() {
         viewModelScope.launch(Dispatchers.IO) {
+            // Cancel pending alarms first: a reminder must never fire for an account that
+            // has already signed out.
+            reminderScheduler.cancelAll()
+
             // Clear local tasks so next user sees empty DB
             taskRepository.clearLocalTasks()
 

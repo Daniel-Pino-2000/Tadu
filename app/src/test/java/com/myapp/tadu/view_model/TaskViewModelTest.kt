@@ -56,9 +56,11 @@ private class FakeReminderScheduler : ReminderScheduler {
 
     val scheduled = mutableListOf<Task>()
 
-    override fun schedule(task: Task) {
+    override suspend fun schedule(task: Task) {
         scheduled += task
     }
 
-    override fun cancel(task: Task) = Unit
+    override suspend fun cancel(task: Task) = Unit
+
+    override suspend fun cancelAll() = Unit
 }
