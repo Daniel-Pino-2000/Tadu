@@ -42,6 +42,7 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Renamed the Gradle root project from `ToDoList` to `Tadu`.
 - Updated the README to reflect Firestore (not Cloud Storage) and current setup steps.
 - Replaced the generated unit-test sample with a real `Result` test.
+- Removed the unused `READ_CALENDAR`, `WRITE_CALENDAR`, and `WAKE_LOCK` permissions.
 
 ### Fixed
 
