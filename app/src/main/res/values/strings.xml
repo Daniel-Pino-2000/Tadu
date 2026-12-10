@@ -3,4 +3,6 @@
     <string name="action_add_task">Add task</string>
     <string name="action_more_options">More options</string>
     <string name="action_delete_history">Delete history</string>
+    <string name="notification_channel_name">Task Reminders</string>
+    <string name="notification_channel_description">Reminders for your scheduled tasks</string>
 </resources>

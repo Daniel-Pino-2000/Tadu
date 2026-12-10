@@ -30,7 +30,7 @@ Labels used here already exist in the repository: `bug`, `enhancement`, `tech-de
 ## N1 — Reminders for new tasks are scheduled with task id 0
 
 **Suggested labels:** `bug`, `priority: high`, `area: notifications`, `audit`
-**Status:** fixed on `freebuff/739e5ebd4d9340adc4d65bd9` (pending PR)
+**Status:** fixed in #52
 
 ### Summary
 
@@ -65,7 +65,7 @@ Return the stored `Task` from `TaskRepository.addTask` and schedule that instanc
 ## N2 — A Firestore error takes the app down
 
 **Suggested labels:** `bug`, `priority: high`, `area: data`, `audit`
-**Status:** fixed on `freebuff/739e5ebd4d9340adc4d65bd9` (pending PR)
+**Status:** fixed in #52
 
 ### Summary
 
@@ -166,7 +166,7 @@ Return `Flow<Task?>` and handle a missing row in the repository and the UI.
 ## N5 — `addTask` cannot report the generated id, and a failed insert is hidden
 
 **Suggested labels:** `bug`, `priority: low`, `area: data`, `audit`
-**Status:** fixed on `freebuff/739e5ebd4d9340adc4d65bd9` (pending PR)
+**Status:** fixed in #52
 
 ### Summary
 
