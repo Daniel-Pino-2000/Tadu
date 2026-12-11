@@ -33,6 +33,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
+import com.myapp.tadu.ui.theme.getCommonAccentColors
 
 enum class ReminderState {
     DISABLED,           // User has disabled reminders
@@ -54,13 +55,17 @@ fun ReminderSection(
 
     val themeModeValue: ThemeMode = settingsViewModel.themeMode.collectAsState().value
 
-    val accentColor: Color = settingsViewModel.accentColor.collectAsState().value
-
     val isDarkTheme: Boolean = when (themeModeValue) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         null -> isSystemInDarkTheme() // fallback when no VM passed
+    }
+
+    val accentColorIndex by settingsViewModel.accentColorIndex.collectAsState()
+    val accentColor: Color = remember(accentColorIndex, isDarkTheme) {
+        val palette = getCommonAccentColors(isDarkTheme)
+        palette[accentColorIndex.coerceIn(0, palette.lastIndex)]
     }
 
 

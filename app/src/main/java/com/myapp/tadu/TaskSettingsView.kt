@@ -58,7 +58,6 @@ import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.view_model.AuthViewModel
-import kotlin.math.abs
 
 // Helper function to check notification permission
 private fun checkNotificationPermission(context: Context): Boolean {
@@ -76,7 +75,7 @@ fun SettingsScreen(
 
     // Collect states from ViewModel
     val currentThemeMode by viewModel.themeMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
+    val accentColorIndex by viewModel.accentColorIndex.collectAsState()
     val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
 
     // Delete account states
@@ -97,6 +96,13 @@ fun SettingsScreen(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM -> systemInDarkTheme
+    }
+
+    // The index is shared by both palettes, so the screen derives the colour from the
+    // effective theme exactly like MainActivity does.
+    val accentColor = remember(accentColorIndex, isDarkTheme) {
+        val palette = getCommonAccentColors(isDarkTheme)
+        palette[accentColorIndex.coerceIn(0, palette.lastIndex)]
     }
 
     var backPressed by remember { mutableStateOf(false) }
@@ -147,30 +153,6 @@ fun SettingsScreen(
         updatePermissionStates()
         // Load current user data
         authViewModel.loadCurrentUser()
-    }
-
-    // Handle system theme changes for accent color updates
-    LaunchedEffect(systemInDarkTheme, currentThemeMode, accentColor) {
-        // Only update accent color if we're following system theme and the effective theme changed
-        if (currentThemeMode == ThemeMode.SYSTEM) {
-            val oldColors = getCommonAccentColors(!systemInDarkTheme) // Previous theme colors
-            val newColors = getCommonAccentColors(systemInDarkTheme)   // Current theme colors
-
-            // Find current accent color index in the old theme set
-            val currentIndex = oldColors.indexOfFirst { color ->
-                abs(color.red - accentColor.red) < 0.01f &&
-                        abs(color.green - accentColor.green) < 0.01f &&
-                        abs(color.blue - accentColor.blue) < 0.01f
-            }
-
-            // If we found a match and the colors are different, update to the corresponding color
-            if (currentIndex >= 0 && currentIndex < newColors.size) {
-                val newAccentColor = newColors[currentIndex]
-                if (newAccentColor != accentColor) {
-                    viewModel.updateAccentColor(newAccentColor)
-                }
-            }
-        }
     }
 
     // Observe accountDeleted LiveData - using DisposableEffect for immediate response
@@ -448,47 +430,9 @@ fun SettingsScreen(
         ThemeSelectionDialog(
             currentTheme = currentThemeMode,
             onThemeSelected = { theme ->
-                // Determine current effective theme
-                val currentIsDarkTheme = when (currentThemeMode) {
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                    ThemeMode.SYSTEM -> systemInDarkTheme
-                }
-
-                // Determine new effective theme
-                val newIsDarkTheme = when (theme) {
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                    ThemeMode.SYSTEM -> systemInDarkTheme
-                }
-
-                // Update theme mode first
+                // The palette is chosen from the effective theme, so the stored index
+                // already gives the correct dark or light colour.
                 viewModel.updateThemeMode(theme)
-
-                // Only update accent color if effective theme changes
-                if (newIsDarkTheme != currentIsDarkTheme) {
-                    // Find the closest matching color from the new theme's color set
-                    val oldColors = getCommonAccentColors(currentIsDarkTheme) // Old theme colors
-                    val newColors = getCommonAccentColors(newIsDarkTheme)     // New theme colors
-
-                    // Find the index of the current color in the old theme's colors
-                    val currentIndex = oldColors.indexOfFirst { color ->
-                        abs(color.red - accentColor.red) < 0.01f &&
-                                abs(color.green - accentColor.green) < 0.01f &&
-                                abs(color.blue - accentColor.blue) < 0.01f
-                    }
-
-                    // If we found a match, use the same index in the new theme colors
-                    val newAccentColor = if (currentIndex >= 0 && currentIndex < newColors.size) {
-                        newColors[currentIndex]
-                    } else {
-                        newColors[0] // Default to first color if no match found
-                    }
-
-                    // Update the accent color to the theme-appropriate version
-                    viewModel.updateAccentColor(newAccentColor)
-                }
-
                 showThemeDialog = false
             },
             onDismiss = { showThemeDialog = false }
