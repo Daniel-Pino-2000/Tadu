@@ -125,9 +125,9 @@ fun HomeView(navController: NavHostController, viewModel: TaskViewModel, setting
             viewModel.onTaskDeadlineChanged(selectedDate)
 
             coroutineScope.launch {
-                val task = viewModel.getTaskById(uiState.currentId).first()
-                val newTask = task.copy(deadline = selectedDate)
-                viewModel.updateTask(newTask)
+                // The task can be gone if it was deleted while the picker was open.
+                val task = viewModel.getTaskById(uiState.currentId).first() ?: return@launch
+                viewModel.updateTask(task.copy(deadline = selectedDate))
             }
         }
         viewModel.setShowDatePicker(false)

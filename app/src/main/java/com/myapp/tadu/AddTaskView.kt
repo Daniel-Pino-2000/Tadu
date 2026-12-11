@@ -150,19 +150,19 @@ fun AddTaskView(
         }
     }
 
-    // Initialize form fields based on whether we're editing an existing task or creating a new one
-    val task by viewModel.getTaskById(id).collectAsState(
-        initial = Task(0L, "", "", System.currentTimeMillis(), "", "4", "")
-    )
+    // Initialize form fields based on whether we're editing an existing task or creating a new one.
+    // The row is null when the task was deleted while the sheet was open.
+    val task by viewModel.getTaskById(id).collectAsState(initial = null)
 
     LaunchedEffect(id, task) {
-        if (id != 0L && task.id != 0L) {
-            viewModel.populateFieldsWithTask(task)
+        val existing = task
+        if (id != 0L && existing != null) {
+            viewModel.populateFieldsWithTask(existing)
             // ✅ Reset the changed flag AFTER populating — the user hasn't changed anything yet
             viewModel.taskHasBeenChanged = false
-            reminderTime = task.reminderTime
-            reminderText = if (task.reminderTime != null && task.reminderTime!! > 0) {
-                task.reminderTime?.toReminderDateTime()?.let { reminderDateTime ->
+            reminderTime = existing.reminderTime
+            reminderText = if (existing.reminderTime != null && existing.reminderTime!! > 0) {
+                existing.reminderTime?.toReminderDateTime()?.let { reminderDateTime ->
                     "Set for ${reminderDateTime.date} at ${reminderDateTime.time}"
                 }
             } else null
@@ -460,17 +460,17 @@ fun AddTaskView(
                                 id = id,
                                 title = viewModel.taskTitleState,
                                 description = viewModel.taskDescriptionState,
-                                date = task.date,
+                                date = task?.date ?: System.currentTimeMillis(),
                                 address = viewModel.taskAddressState,
                                 priority = viewModel.taskPriority,
                                 deadline = viewModel.taskDeadline,
                                 label = viewModel.taskLabel,
                                 reminderTime = reminderTime,
                                 reminderText = reminderText,
-                                isDeleted = task.isDeleted,
-                                deletionDate = task.deletionDate,
-                                isCompleted = task.isCompleted,
-                                completionDate = task.completionDate
+                                isDeleted = task?.isDeleted ?: false,
+                                deletionDate = task?.deletionDate,
+                                isCompleted = task?.isCompleted ?: false,
+                                completionDate = task?.completionDate
                             )
                         }
 

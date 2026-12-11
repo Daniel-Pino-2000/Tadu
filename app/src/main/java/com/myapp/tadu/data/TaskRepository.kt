@@ -60,34 +60,31 @@ class TaskRepository(
     fun getTasksWithReminders(): Flow<List<Task>> = taskDao.getTasksWithReminders()
     fun getAllLabels(): Flow<List<String>> = taskDao.getAllLabels()
     fun getTasksByLabel(label: String): Flow<List<Task>> = taskDao.getTasksByLabel(label)
-    fun getTaskById(id: Long): Flow<Task> = taskDao.getTaskById(id)
+    fun getTaskById(id: Long): Flow<Task?> = taskDao.getTaskById(id)
 
     // Soft delete a task
     suspend fun softDeleteTask(taskId: Long) {
         taskDao.softDeleteTask(taskId)
-        val task = taskDao.getTaskById(taskId).first()
-        mirror { cloudService.saveTask(task) }
+        // Another delete may have removed the row already; then there is nothing to mirror.
+        taskDao.getTaskById(taskId).first()?.let { task -> mirror { cloudService.saveTask(task) } }
     }
 
     // Mark a task as completed
     suspend fun markTaskCompleted(taskId: Long) {
         taskDao.markTaskCompleted(taskId)
-        val task = taskDao.getTaskById(taskId).first()
-        mirror { cloudService.saveTask(task) }
+        taskDao.getTaskById(taskId).first()?.let { task -> mirror { cloudService.saveTask(task) } }
     }
 
     // Mark a task as pending (uncompleted)
     suspend fun markTaskPending(taskId: Long) {
         taskDao.markTaskPending(taskId)
-        val task = taskDao.getTaskById(taskId).first()
-        mirror { cloudService.saveTask(task) }
+        taskDao.getTaskById(taskId).first()?.let { task -> mirror { cloudService.saveTask(task) } }
     }
 
     // Restore a deleted task
     suspend fun restoreTask(taskId: Long) {
         taskDao.restoreTask(taskId)
-        val task = taskDao.getTaskById(taskId).first()
-        mirror { cloudService.saveTask(task) }
+        taskDao.getTaskById(taskId).first()?.let { task -> mirror { cloudService.saveTask(task) } }
     }
 
     // Update a task
