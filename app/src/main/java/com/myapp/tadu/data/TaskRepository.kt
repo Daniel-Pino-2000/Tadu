@@ -8,6 +8,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 class TaskRepository(
@@ -19,6 +21,13 @@ class TaskRepository(
      */
     private val syncScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
+    /**
+     * Serialises local writes with [clearLocalTasks]. A pull reads [sessionVersion]
+     * before the network call; if a clear runs while the read is in flight, the pull
+     * drops its rows instead of writing the previous user's data back.
+     */
+    private val localWriteMutex = Mutex()
+    private var sessionVersion = 0L
     /**
      * Inserts a new task and mirrors it to the cloud.
      *
@@ -95,18 +104,31 @@ class TaskRepository(
      * Pulls the cloud copy into Room.
      *
      * Room stays the source of truth, so a failed pull leaves the local rows untouched
-     * and only reports `false`. Merge rules for edits made on two devices are still open
-     * (see `docs/ARCHITECTURE.md`).
+     * and only reports `false`. A pull that started before [clearLocalTasks] also reports
+     * `false` and writes nothing, so it cannot restore the previous user's rows. Merge
+     * rules for edits made on two devices are still open (see `docs/ARCHITECTURE.md`).
      */
-    suspend fun syncFromCloud(): Boolean = when (val result = cloudService.getAllTasks()) {
-        is Result.Success -> {
-            result.data.forEach { taskDao.upsertTask(it) }
-            true
+    suspend fun syncFromCloud(): Boolean {
+        val version = localWriteMutex.withLock { sessionVersion }
+        return when (val result = cloudService.getAllTasks()) {
+            is Result.Success -> localWriteMutex.withLock {
+                if (version != sessionVersion) {
+                    false
+                } else {
+                    result.data.forEach { taskDao.upsertTask(it) }
+                    true
+                }
+            }
+            is Result.Error -> false
         }
-        is Result.Error -> false
     }
 
-    suspend fun clearLocalTasks() {
+    /**
+     * Wipes the local table and starts a new local session, so a pull that is already
+     * in flight cannot write rows after the wipe.
+     */
+    suspend fun clearLocalTasks() = localWriteMutex.withLock {
+        sessionVersion += 1
         taskDao.clearAllTasks()
     }
 

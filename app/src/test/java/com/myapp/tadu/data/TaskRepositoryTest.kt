@@ -1,9 +1,12 @@
 package com.myapp.tadu.data
 
 import com.myapp.tadu.data.remote.FakeTaskCloudService
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -61,5 +64,22 @@ class TaskRepositoryTest {
 
         assertFalse(repository.syncFromCloud())
         assertEquals(listOf(5L), dao.snapshot().map { it.id })
+    }
+
+    @Test
+    fun `syncFromCloud drops a pull that overlaps a local clear`(): Unit = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        cloud.remote = listOf(Task(id = 99L, title = "Previous user"))
+        cloud.readGate = gate
+
+        val pull = async { repository.syncFromCloud() }
+        // Let the pull reach the cloud read before the local table is cleared.
+        while (cloud.readCalls == 0) yield()
+
+        repository.clearLocalTasks()
+        gate.complete(Unit)
+
+        assertFalse(pull.await())
+        assertTrue(dao.snapshot().isEmpty())
     }
 }

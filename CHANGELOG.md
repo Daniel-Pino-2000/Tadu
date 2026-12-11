@@ -23,6 +23,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Example `google-services.json` for compile-only builds.
 - Exported Room schema and optional release signing configuration.
 - `.editorconfig` and `.gitattributes` for consistent formatting.
+- A sync indicator while cloud tasks are pulled, and a retryable message when the
+  pull fails. Local tasks stay untouched on failure, and a pull that was in flight
+  when the local table was cleared writes nothing.
 
 ### Changed
 
