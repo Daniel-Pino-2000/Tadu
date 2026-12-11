@@ -222,7 +222,9 @@ class MainActivity : ComponentActivity() {
         // runs when the notification toggle changes, which schedules or cancels alarms.
         LaunchedEffect(isLoggedIn, settingsState.settingsLoaded, settingsState.notificationsEnabled) {
             if (isLoggedIn) {
-                syncViewModel.sync()
+                // Wait for the pull, so a reminder that only exists in the cloud is in
+                // Room when the schedule is rebuilt below.
+                syncViewModel.sync().join()
             } else {
                 // Sign-out clears Room, so a pull from the old session must not keep writing.
                 syncViewModel.stop()
