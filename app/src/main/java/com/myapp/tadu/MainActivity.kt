@@ -216,22 +216,30 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Pull cloud tasks first, then rebuild the alarm schedule. Doing both in one
-        // effect keeps the order: a reminder that only exists in the cloud still gets
-        // an alarm on this run instead of waiting for the next launch. The effect also
-        // runs when the notification toggle changes, which schedules or cancels alarms.
-        LaunchedEffect(isLoggedIn, settingsState.settingsLoaded, settingsState.notificationsEnabled) {
+        // Start the pull when the user is present, and stop it on sign-out so the old
+        // session cannot keep writing after Room is cleared.
+        LaunchedEffect(isLoggedIn) {
             if (isLoggedIn) {
-                // Wait for the pull, so a reminder that only exists in the cloud is in
-                // Room when the schedule is rebuilt below.
-                syncViewModel.sync().join()
+                syncViewModel.sync()
             } else {
-                // Sign-out clears Room, so a pull from the old session must not keep writing.
                 syncViewModel.stop()
             }
-            if (settingsState.settingsLoaded) {
-                Graph.reminderRescheduleManager.rescheduleAll()
+        }
+
+        // Rebuild the schedule after a finished pull (including Retry), when the reminder
+        // toggle changes, and on sign-out. Waiting for the finished state means a reminder
+        // that only exists in the cloud still gets an alarm on this run.
+        LaunchedEffect(
+            isLoggedIn,
+            settingsState.settingsLoaded,
+            settingsState.notificationsEnabled,
+            syncState,
+        ) {
+            if (!settingsState.settingsLoaded) return@LaunchedEffect
+            if (isLoggedIn && (syncState == SyncState.Idle || syncState == SyncState.Syncing)) {
+                return@LaunchedEffect
             }
+            Graph.reminderRescheduleManager.rescheduleAll()
         }
 
         // Check battery optimization ONLY after user is logged in AND notifications are enabled

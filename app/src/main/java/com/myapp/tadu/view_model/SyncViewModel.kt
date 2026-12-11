@@ -28,15 +28,13 @@ class SyncViewModel(
     private var syncJob: Job? = null
 
     /**
-     * Starts a pull and returns its job. The start-up caller joins the job before it
-     * rebuilds the alarm schedule, so a reminder that only exists in the cloud is in
-     * Room on this run. A second call while a pull is running returns the running job,
+     * Pulls the cloud copy into Room. A second call while a pull is running is ignored,
      * so the start-up trigger and a Retry tap cannot run two pulls at once.
      */
-    fun sync(): Job {
-        syncJob?.takeIf { it.isActive }?.let { return it }
+    fun sync() {
+        if (syncJob?.isActive == true) return
         _syncState.value = SyncState.Syncing
-        val job = viewModelScope.launch(ioDispatcher) {
+        syncJob = viewModelScope.launch(ioDispatcher) {
             val merged = try {
                 taskRepository.syncFromCloud()
             } catch (e: CancellationException) {
@@ -48,13 +46,12 @@ class SyncViewModel(
             }
             _syncState.value = if (merged) SyncState.Synced else SyncState.Failed
         }
-        syncJob = job
-        return job
     }
 
     /**
-     * Stops an in-flight pull. The auth session owns the data, so a pull must not keep
-     * writing rows after the user signs out and the local table is cleared.
+     * Stops an in-flight pull and resets the state. The auth session owns the data, so
+     * the UI calls this on sign-out; the repository also drops a pull whose session
+     * ended while it was in flight.
      */
     fun stop() {
         syncJob?.cancel()

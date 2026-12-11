@@ -42,9 +42,11 @@ small enough that adding one is optional.
 3. When a user is present, `MainActivity` asks `SyncViewModel.sync()`, which calls
    `TaskRepository.syncFromCloud()`. That reads `users/{uid}/tasks` from Firestore and
    upserts each document into Room. The ViewModel exposes `SyncState`, so the UI shows
-   a progress bar during the pull and a snackbar with Retry when it fails.
+   a progress bar during the pull and a snackbar with Retry when it fails. When the
+   pull finishes, `MainActivity` rebuilds the alarm schedule from Room.
 4. On logout or account deletion, `TaskRepository.clearLocalTasks()` wipes the local
-   task table so the next user starts clean.
+   task table so the next user starts clean. The repository keeps a session version, so
+   a pull that was in flight before the wipe drops its rows instead of writing them back.
 
 ### Task writes
 

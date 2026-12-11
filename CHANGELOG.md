@@ -24,7 +24,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Exported Room schema and optional release signing configuration.
 - `.editorconfig` and `.gitattributes` for consistent formatting.
 - A sync indicator while cloud tasks are pulled, and a retryable message when the
-  pull fails. Local tasks stay untouched on failure.
+  pull fails. Local tasks stay untouched on failure, and a pull that was in flight
+  when the local table was cleared writes nothing.
 
 ### Changed
 
