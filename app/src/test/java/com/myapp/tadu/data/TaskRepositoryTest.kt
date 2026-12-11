@@ -97,6 +97,32 @@ class TaskRepositoryTest {
     }
 
     @Test
+    fun `deleting a task that is already gone does not crash`(): Unit = runBlocking {
+        repository.softDeleteTask(404L)
+
+        assertTrue(dao.snapshot().isEmpty())
+        assertTrue(cloud.saved.isEmpty())
+    }
+
+    @Test
+    fun `completing a task whose row is gone does not crash`(): Unit = runBlocking {
+        repository.markTaskCompleted(404L)
+
+        assertTrue(cloud.saved.isEmpty())
+    }
+
+    @Test
+    fun `softDeleteTask marks the task and mirrors it`(): Unit = runBlocking {
+        repository.addTask(Task(id = 3L, title = "Keep me"))
+        cloud.saved.clear()
+
+        repository.softDeleteTask(3L)
+
+        assertTrue(dao.snapshot().single().isDeleted)
+        assertEquals(3L, cloud.saved.single().id)
+    }
+
+    @Test
     fun `syncFromCloud stores remote deadlines as iso dates`(): Unit = runBlocking {
         cloud.remote = listOf(Task(id = 9L, title = "Remote", deadline = "Nov 21 2026"))
 

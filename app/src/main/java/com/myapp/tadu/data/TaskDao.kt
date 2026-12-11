@@ -46,8 +46,9 @@ abstract class TaskDao {
     @Query("UPDATE `task-table` SET `task-deleted` = 1, `task-deletion-date` = :timestamp WHERE id = :id")
     abstract suspend fun softDeleteTask(id: Long, timestamp: Long = System.currentTimeMillis())
 
+    // Null when the row is gone, for example after two quick deletes.
     @Query("Select * from `task-table` where id =:id")
-    abstract fun getTaskById(id: Long): Flow<Task>
+    abstract fun getTaskById(id: Long): Flow<Task?>
 
     @Query("Select * from `task-table` where `task-deleted` = 0 AND `task-completed` = 0")
     abstract fun  getPendingTasks():Flow<List<Task>>

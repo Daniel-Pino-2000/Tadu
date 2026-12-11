@@ -43,8 +43,8 @@ class FakeTaskDao : TaskDao() {
         publish()
     }
 
-    override fun getTaskById(id: Long): Flow<Task> = rows.map { list ->
-        list.firstOrNull { it.id == id } ?: error("No task with id $id")
+    override fun getTaskById(id: Long): Flow<Task?> = rows.map { list ->
+        list.firstOrNull { it.id == id }
     }
 
     override suspend fun clearAllTasks() {
@@ -97,11 +97,15 @@ class FakeTaskDao : TaskDao() {
     }
 
     override suspend fun softDeleteTask(id: Long, timestamp: Long) {
-        notUsed()
+        val task = tasks[id] ?: return
+        tasks[id] = task.copy(isDeleted = true, deletionDate = timestamp)
+        publish()
     }
 
     override suspend fun markTaskCompleted(id: Long, timestamp: Long) {
-        notUsed()
+        val task = tasks[id] ?: return
+        tasks[id] = task.copy(isCompleted = true, completionDate = timestamp)
+        publish()
     }
 
     override suspend fun markTaskPending(id: Long) {

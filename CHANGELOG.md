@@ -57,6 +57,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Reminders for new tasks used task id `0`, so a second new reminder replaced the first.
 - A Firestore failure during a task write or a sync no longer crashes the app.
 - A failed profile write during sign-up no longer leaves an account that cannot sign in.
+- Deleting, completing, or restoring a task whose row is already gone no longer
+  crashes the app. The repository only mirrors a task when the row still exists.
 - The settings and reminder screens use the dark accent palette in dark mode. They now
   derive the colour from the saved index and the effective theme, like the rest of the
   app, instead of reading a fixed light palette.

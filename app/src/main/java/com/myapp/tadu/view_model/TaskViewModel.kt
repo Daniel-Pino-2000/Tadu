@@ -161,7 +161,7 @@ class TaskViewModel(
     }
 
 
-    fun getTaskById(id: Long): Flow<Task> {
+    fun getTaskById(id: Long): Flow<Task?> {
         return taskRepository.getTaskById(id)
     }
 
