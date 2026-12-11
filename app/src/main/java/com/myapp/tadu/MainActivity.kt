@@ -26,20 +26,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.auth.FirebaseAuth
-import com.myapp.tadu.Graph.taskRepository
 import com.myapp.tadu.navigation.Navigation
 import com.myapp.tadu.ui.theme.MyToDoAppTheme
 import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.settings.createSettingsRepository
 import com.myapp.tadu.settings.SettingsViewModel
+import com.myapp.tadu.view_model.SyncState
+import com.myapp.tadu.view_model.SyncViewModel
+import com.myapp.tadu.view_model.SyncViewModelFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -162,6 +166,29 @@ class MainActivity : ComponentActivity() {
         val navController = rememberNavController()
         val settingsState by settingsViewModel.settingsState.collectAsState()
 
+        val syncViewModel: SyncViewModel = viewModel(
+            factory = SyncViewModelFactory(Graph.taskRepository)
+        )
+        val syncState by syncViewModel.syncState.collectAsState()
+        val snackbarHostState = remember { SnackbarHostState() }
+        val syncFailedMessage = stringResource(R.string.sync_failed)
+        val retryLabel = stringResource(R.string.action_retry)
+
+        // A failed pull keeps the local rows, but the user must see that the cloud copy
+        // did not arrive. The snackbar stays until Retry is tapped or the pull succeeds.
+        LaunchedEffect(syncState) {
+            if (syncState == SyncState.Failed) {
+                val result = snackbarHostState.showSnackbar(
+                    message = syncFailedMessage,
+                    actionLabel = retryLabel,
+                    duration = SnackbarDuration.Indefinite,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    syncViewModel.sync()
+                }
+            }
+        }
+
         // Check if user is logged in - initialize properly
         var isLoggedIn by remember {
             mutableStateOf(FirebaseAuth.getInstance().currentUser != null)
@@ -192,7 +219,7 @@ class MainActivity : ComponentActivity() {
         // runs when the notification toggle changes, which schedules or cancels alarms.
         LaunchedEffect(isLoggedIn, settingsState.settingsLoaded, settingsState.notificationsEnabled) {
             if (isLoggedIn) {
-                taskRepository.syncFromCloud()
+                syncViewModel.sync()
             }
             if (settingsState.settingsLoaded) {
                 Graph.reminderRescheduleManager.rescheduleAll()
@@ -222,6 +249,19 @@ class MainActivity : ComponentActivity() {
                 Navigation(
                     navController = navController,
                     isLoggedIn = isLoggedIn
+                )
+
+                if (syncState == SyncState.Syncing) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.TopCenter)
+                    )
+                }
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
 
                 // Show battery optimization dialog when needed (only if logged in)

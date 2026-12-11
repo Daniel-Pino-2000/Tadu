@@ -39,8 +39,10 @@ small enough that adding one is optional.
 1. `TaskListApp.onCreate()` creates the notification channel (API 26+ only) and calls
    `Graph.provide(context)`.
 2. `MainActivity` observes the Firebase auth state through `AuthViewModel`.
-3. When a user is present, `MainActivity` calls `TaskRepository.syncFromCloud()`,
-   which reads `users/{uid}/tasks` from Firestore and upserts each document into Room.
+3. When a user is present, `MainActivity` asks `SyncViewModel.sync()`, which calls
+   `TaskRepository.syncFromCloud()`. That reads `users/{uid}/tasks` from Firestore and
+   upserts each document into Room. The ViewModel exposes `SyncState`, so the UI shows
+   a progress bar during the pull and a snackbar with Retry when it fails.
 4. On logout or account deletion, `TaskRepository.clearLocalTasks()` wipes the local
    task table so the next user starts clean.
 
