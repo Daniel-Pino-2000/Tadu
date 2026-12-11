@@ -45,18 +45,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.data.Task
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Calendar
-import java.util.Locale
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -264,17 +264,13 @@ fun ModernLabel(
 fun DeadlineItem(task: Task, currentRoute: String) {
     val today = LocalDate.now()
     val currentYear = today.year
-    val formatterWithYear = DateTimeFormatter.ofPattern("MMM dd yyyy", Locale.ENGLISH)
-    val formatterWithoutYear = DateTimeFormatter.ofPattern("MMM dd", Locale.ENGLISH)
 
     val yesterday = today.minusDays(1)
     val tomorrow = today.plusDays(1)
 
-    // The deadline is stored as display text, so parsing can fail (non-English locale,
-    // malformed value). Never throw during composition: fall back to the raw value.
-    val parsedDate = runCatching { LocalDate.parse(task.deadline, formatterWithYear) }
-        .recoverCatching { LocalDate.parse("${task.deadline} $currentYear", formatterWithYear) }
-        .getOrNull()
+    // A legacy display value or a damaged row can fail to parse. Never throw during
+    // composition: mark the deadline as needing a new date instead.
+    val parsedDate = Deadline.parse(task.deadline, currentYear)
 
     val dateStatus: String = when {
         parsedDate == null -> "Unknown"
@@ -294,14 +290,14 @@ fun DeadlineItem(task: Task, currentRoute: String) {
 
     // Build display text
     val dateText = if (parsedDate == null) {
-        task.deadline
+        stringResource(id = R.string.deadline_date_missing)
     } else {
         when (dateStatus) {
             "Today", "Yesterday", "Tomorrow" -> dateStatus
             else -> if (parsedDate.year != currentYear) {
-                parsedDate.format(formatterWithYear) // include year
+                Deadline.withYear(parsedDate) // include year
             } else {
-                parsedDate.format(formatterWithoutYear) // omit year
+                Deadline.withoutYear(parsedDate) // omit year
             }
         }
     }
@@ -445,9 +441,7 @@ fun DatePicker(onDateSelected: (String) -> Unit) {
         context,
         { _, selectedYear, selectedMonth, selectedDay ->
             val selectedLocalDate = LocalDate.of(selectedYear, selectedMonth + 1, selectedDay)
-            val formatter = DateTimeFormatter.ofPattern("MMM dd yyyy")
-            val selectedDate = selectedLocalDate.format(formatter)
-            onDateSelected(selectedDate)
+            onDateSelected(Deadline.from(selectedLocalDate))
         },
         year, month, day
     ).show()

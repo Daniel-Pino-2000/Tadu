@@ -34,9 +34,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.view_model.TaskViewModel
-import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -54,18 +54,12 @@ fun TaskCalendarView(
     val today = LocalDate.now()
     val tasks by viewModel.getPendingTasks.collectAsState(initial = listOf())
 
-    // Group tasks by date using "MMM dd yyyy" as the key
+    // Group tasks by their ISO local date, so the key does not depend on the locale.
     val tasksByDate = remember(tasks, currentYearMonth) {
         tasks.filter { !it.isDeleted && it.deadline.isNotEmpty() } // Only include tasks with deadlines
             .mapNotNull { task ->
-                try {
-                    val deadlineDate = parseDeadlineString(task.deadline)
-                    deadlineDate?.let { date ->
-                        // Use "MMM dd yyyy" as the key for consistency with the rest of the app
-                        date.format(DateTimeFormatter.ofPattern("MMM dd yyyy", Locale.ENGLISH)) to task
-                    }
-                } catch (e: Exception) {
-                    null
+                Deadline.parse(task.deadline, LocalDate.now().year)?.let { date ->
+                    Deadline.from(date) to task
                 }
             }
             .groupBy({ it.first }, { it.second })
@@ -134,13 +128,11 @@ fun TaskCalendarView(
             ) {
                 SelectedDayTasks(
                     selectedDate = selectedDate,
-                    tasks = tasksByDate[selectedDate.format(DateTimeFormatter.ofPattern("MMM dd yyyy", Locale.ENGLISH))]
-                        ?: emptyList(),
+                    tasks = tasksByDate[Deadline.from(selectedDate)] ?: emptyList(),
                     onTaskClick = onTaskClick,
                     onTaskDelete = { task -> viewModel.deleteTask(task.id) },
                     onAddTaskClick = {
-                        val deadlineString = selectedDate.format(DateTimeFormatter.ofPattern("MMM dd yyyy", Locale.ENGLISH))
-                        viewModel.onTaskDeadlineChanged(deadlineString)
+                        viewModel.onTaskDeadlineChanged(Deadline.from(selectedDate))
                         onTaskClick(null)
                     }
                 )
@@ -148,24 +140,6 @@ fun TaskCalendarView(
         }
     }
 }
-
-// Updated helper function to parse "MMM dd yyyy" deadlines
-@RequiresApi(Build.VERSION_CODES.O)
-private fun parseDeadlineString(deadline: String): LocalDate? {
-    return try {
-        val formatter = SimpleDateFormat("MMM d yyyy", Locale.ENGLISH) // handles both single and double-digit days
-        val date = formatter.parse(deadline.trim()) ?: return null
-        val calendar = Calendar.getInstance().apply { time = date }
-        LocalDate.of(
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH) + 1,
-            calendar.get(Calendar.DAY_OF_MONTH)
-        )
-    } catch (_: Exception) {
-        null
-    }
-}
-
 
 
 @RequiresApi(Build.VERSION_CODES.O)
