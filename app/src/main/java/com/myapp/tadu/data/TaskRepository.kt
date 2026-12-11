@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
 import java.util.UUID
 
 class TaskRepository(
@@ -44,9 +45,10 @@ class TaskRepository(
             task
         }
 
-        taskDao.addTask(taskWithId)
-        mirror { cloudService.saveTask(taskWithId) }
-        return taskWithId
+        val stored = withIsoDeadline(taskWithId)
+        taskDao.addTask(stored)
+        mirror { cloudService.saveTask(stored) }
+        return stored
     }
 
     // Get tasks
@@ -90,8 +92,9 @@ class TaskRepository(
 
     // Update a task
     suspend fun updateATask(task: Task) {
-        taskDao.updateATask(task)
-        mirror { cloudService.saveTask(task) }
+        val stored = withIsoDeadline(task)
+        taskDao.updateATask(stored)
+        mirror { cloudService.saveTask(stored) }
     }
 
     // Delete a task permanently
@@ -115,11 +118,30 @@ class TaskRepository(
                 if (version != sessionVersion) {
                     false
                 } else {
-                    result.data.forEach { taskDao.upsertTask(it) }
+                    result.data.forEach { remote ->
+                        val task = withIsoDeadline(remote)
+                        taskDao.upsertTask(task)
+                        if (task != remote) mirror { cloudService.saveTask(task) }
+                    }
                     true
                 }
             }
             is Result.Error -> false
+        }
+    }
+
+    /**
+     * Rewrites deadlines stored as display text by older versions into ISO local dates.
+     *
+     * The migration runs once per process start. A value that cannot be read is left
+     * untouched: the UI marks it as needing a new date, so the user does not lose a
+     * record silently.
+     */
+    suspend fun normalizeStoredDeadlines() {
+        val currentYear = LocalDate.now().year
+        taskDao.getAllTasksOnce().forEach { task ->
+            val normalized = Deadline.normalize(task.deadline, currentYear) ?: return@forEach
+            if (normalized != task.deadline) taskDao.updateDeadline(task.id, normalized)
         }
     }
 
@@ -141,5 +163,14 @@ class TaskRepository(
      */
     private fun mirror(write: suspend () -> Unit) {
         syncScope.launch { write() }
+    }
+
+    /**
+     * Writes only span ISO dates. A legacy display value is converted here, and an
+     * unreadable one is kept so the user can pick the deadline again.
+     */
+    private fun withIsoDeadline(task: Task): Task {
+        val normalized = Deadline.normalize(task.deadline, LocalDate.now().year) ?: return task
+        return if (normalized == task.deadline) task else task.copy(deadline = normalized)
     }
 }

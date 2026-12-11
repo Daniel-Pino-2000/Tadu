@@ -58,8 +58,12 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - A Firestore failure during a task write or a sync no longer crashes the app.
 - A failed profile write during sign-up no longer leaves an account that cannot sign in.
 - A deadline that cannot be parsed, for example on a non-English device, no longer
-  crashes the task list. Showing the raw value is temporary until deadlines are stored
-  as timestamps.
+  crashes the task list.
+- Deadlines are stored as ISO local dates instead of locale-formatted display text, so
+  they no longer break on a non-English device. Existing `Nov 21 2026`, `Nov 21`, and
+  `Nov 21`-style values are migrated in place; a value that cannot be read asks the user
+  to pick the date again instead of moving the task to today. A task with no deadline
+  now stores an empty value instead of an unparseable `Date().toString()`.
 - Reminders survive a reboot, an app update, a clock change, and a time zone change.
   The app reschedules them on start and when notifications are enabled again, and
   cancels pending alarms when notifications are turned off.

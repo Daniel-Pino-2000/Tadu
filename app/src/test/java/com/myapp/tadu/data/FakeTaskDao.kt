@@ -35,6 +35,14 @@ class FakeTaskDao : TaskDao() {
 
     override fun getAllTasks(): Flow<List<Task>> = rows
 
+    override suspend fun getAllTasksOnce(): List<Task> = tasks.values.toList()
+
+    override suspend fun updateDeadline(id: Long, deadline: String) {
+        val task = tasks[id] ?: error("No task with id $id")
+        tasks[id] = task.copy(deadline = deadline)
+        publish()
+    }
+
     override fun getTaskById(id: Long): Flow<Task> = rows.map { list ->
         list.firstOrNull { it.id == id } ?: error("No task with id $id")
     }

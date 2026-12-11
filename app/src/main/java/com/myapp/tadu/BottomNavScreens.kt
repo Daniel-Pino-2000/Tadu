@@ -73,6 +73,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.data.Task
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -256,22 +257,9 @@ private fun filterTasks(
     dateInfo: DateInfo
 ): List<Task> {
 
-    val formatterWithYear = dateInfo.formatter // "MMM dd yyyy"
-    val formatterWithoutYear = DateTimeFormatter.ofPattern("MMM dd", Locale.ENGLISH)
-
-    fun parseTaskDate(deadline: String): LocalDate? {
-        val trimmed = deadline.trim()
-        return runCatching { LocalDate.parse(trimmed, formatterWithYear) }.getOrElse {
-            runCatching {
-                val legacy = LocalDate.parse(trimmed, formatterWithoutYear)
-                legacy.withYear(dateInfo.currentYear)
-            }.getOrNull()
-        }
-    }
-
     return when (currentRoute) {
         "today" -> tasks.filter { task ->
-            val taskDate = parseTaskDate(task.deadline)
+            val taskDate = Deadline.parse(task.deadline, dateInfo.currentYear)
             taskDate != null && !taskDate.isAfter(dateInfo.today) // includes overdue + today
         }
 
@@ -350,22 +338,8 @@ private fun categorizeTasksByDate(
     val todayTasks = mutableListOf<Task>()
     val futureTasks = mutableListOf<Task>()
 
-    // dateInfo.formatter should be "MMM dd yyyy" (Locale.ENGLISH)
-    val formatterWithYear = dateInfo.formatter
-    val formatterWithoutYear = DateTimeFormatter.ofPattern("MMM dd", Locale.ENGLISH)
-
     tasks.forEach { task ->
-        val trimmed = task.deadline.trim()
-
-        val taskDate: LocalDate? =
-            // 1) New data: already includes a year ("MMM dd yyyy")
-            runCatching { LocalDate.parse(trimmed, formatterWithYear) }.getOrElse {
-                // 2) Legacy data: no year ("MMM dd") -> assume current year
-                runCatching {
-                    val legacy = LocalDate.parse(trimmed, formatterWithoutYear)
-                    legacy.withYear(dateInfo.currentYear)
-                }.getOrNull()
-            }
+        val taskDate = Deadline.parse(task.deadline, dateInfo.currentYear)
 
         when {
             taskDate == null -> todayTasks.add(task) // keep prior fallback behavior

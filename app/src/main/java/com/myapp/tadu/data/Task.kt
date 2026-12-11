@@ -20,7 +20,7 @@ data class Task(
     @ColumnInfo(name = "task-priority")
     var priority: String = "",  // ADDED DEFAULT VALUE
     @ColumnInfo(name = "task-deadline")
-    var deadline: String = Date().toString(),
+    var deadline: String = Deadline.EMPTY,
 
     @ColumnInfo(name = "task-deleted")
     var isDeleted: Boolean = false,

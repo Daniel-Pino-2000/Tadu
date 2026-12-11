@@ -7,4 +7,5 @@
     <string name="notification_channel_description">Reminders for your scheduled tasks</string>
     <string name="sync_failed">Could not sync with the cloud. Your local tasks are safe.</string>
     <string name="action_retry">Retry</string>
+    <string name="deadline_date_missing">Pick a new date</string>
 </resources>

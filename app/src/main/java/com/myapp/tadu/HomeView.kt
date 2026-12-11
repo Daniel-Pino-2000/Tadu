@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.navigation.Screen
 import com.myapp.tadu.navigation.screenInBottom
 import com.myapp.tadu.settings.SettingsViewModel
@@ -35,7 +36,6 @@ import com.myapp.tadu.view_model.TaskViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @RequiresApi(Build.VERSION_CODES.O)
@@ -151,9 +151,7 @@ fun HomeView(navController: NavHostController, viewModel: TaskViewModel, setting
                 if (!uiState.taskBeingEdited) {
                     // Set today's date as deadline if we're on Today screen and deadline is empty
                     if (currentRoute == Screen.BottomScreen.Today.bRoute && task.deadline.isEmpty()) {
-                        val today = LocalDate.now()
-                        val formatter = DateTimeFormatter.ofPattern("MMM dd yyyy")
-                        val todayFormatted = today.format(formatter)
+                        val todayFormatted = Deadline.from(LocalDate.now())
 
                         val updatedTask = task.copy(deadline = todayFormatted)
                         viewModel.addTask(updatedTask)

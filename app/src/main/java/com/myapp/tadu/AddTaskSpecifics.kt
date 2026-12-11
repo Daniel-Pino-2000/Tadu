@@ -58,14 +58,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.myapp.tadu.data.Deadline
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import android.content.Context
 import android.content.Intent
@@ -75,7 +76,6 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.imePadding
 import com.myapp.tadu.ui.theme.LocalDynamicColors
 import java.time.ZoneId
-import java.util.Locale
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.window.DialogProperties
 import com.myapp.tadu.view_model.TaskViewModel
@@ -190,9 +190,7 @@ fun DeadlinePickerButton(
                 context,
                 { _, selectedYear, selectedMonth, selectedDay ->
                     val selectedLocalDate = LocalDate.of(selectedYear, selectedMonth + 1, selectedDay)
-                    val formatter = DateTimeFormatter.ofPattern("MMM dd yyyy")
-                    val selectedDate = selectedLocalDate.format(formatter)
-                    onDateSelected(selectedDate)
+                    onDateSelected(Deadline.from(selectedLocalDate))
                 },
                 year, month, day
             ).apply {
@@ -227,7 +225,12 @@ fun DeadlinePickerButton(
         if (viewModel.taskDeadline.isEmpty()) {
             Text("Deadline")
         } else {
-            Text(viewModel.taskDeadline)
+            val deadlineDate = Deadline.parse(viewModel.taskDeadline, LocalDate.now().year)
+            if (deadlineDate == null) {
+                Text(stringResource(id = R.string.deadline_date_missing))
+            } else {
+                Text(Deadline.withYear(deadlineDate))
+            }
 
             // Enhanced delete button with better design
             if (!isHistoryMode) {
@@ -356,10 +359,8 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
 fun addTaskToCalendar(context: Context, title: String, deadline: String) {
     try {
 
-        val deadlineWithYear = deadline
-
-        val formatter = DateTimeFormatter.ofPattern("MMM dd yyyy", Locale.ENGLISH)
-        val parsedDate = LocalDate.parse(deadlineWithYear, formatter)
+        val parsedDate = Deadline.parse(deadline, LocalDate.now().year)
+            ?: throw IllegalArgumentException("deadline is not a readable date")
 
         val startMillis = parsedDate
             .atStartOfDay(ZoneId.systemDefault())

@@ -82,4 +82,27 @@ class TaskRepositoryTest {
         assertFalse(pull.await())
         assertTrue(dao.snapshot().isEmpty())
     }
+
+    @Test
+    fun `normalizeStoredDeadlines rewrites legacy values in place`(): Unit = runBlocking {
+        dao.addTask(Task(id = 1L, title = "Old", deadline = "Nov 21 2026"))
+        dao.addTask(Task(id = 2L, title = "Damaged", deadline = "Tue Dec 10 01:06:11 UTC 2019"))
+
+        repository.normalizeStoredDeadlines()
+
+        val rows = dao.snapshot().associateBy { it.id }
+        assertEquals("2026-11-21", rows.getValue(1L).deadline)
+        assertEquals("Tue Dec 10 01:06:11 UTC 2019", rows.getValue(2L).deadline)
+        assertEquals("Damaged", rows.getValue(2L).title)
+    }
+
+    @Test
+    fun `syncFromCloud stores remote deadlines as iso dates`(): Unit = runBlocking {
+        cloud.remote = listOf(Task(id = 9L, title = "Remote", deadline = "Nov 21 2026"))
+
+        assertTrue(repository.syncFromCloud())
+
+        assertEquals("2026-11-21", dao.snapshot().single().deadline)
+        assertEquals("2026-11-21", cloud.saved.single().deadline)
+    }
 }

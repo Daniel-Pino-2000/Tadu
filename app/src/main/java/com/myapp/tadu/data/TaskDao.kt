@@ -27,6 +27,14 @@ abstract class TaskDao {
     @Query("Select * from `task-table`")
     abstract fun getAllTasks():Flow<List<Task>>
 
+    // One-off read for migration work, not for the UI.
+    @Query("Select * from `task-table`")
+    abstract suspend fun getAllTasksOnce(): List<Task>
+
+    // Used by the deadline migration, which rewrites legacy display text in place.
+    @Query("UPDATE `task-table` SET `task-deadline` = :deadline WHERE id = :id")
+    abstract suspend fun updateDeadline(id: Long, deadline: String)
+
     @Update
     abstract suspend fun updateATask(taskEntity: Task)
 
