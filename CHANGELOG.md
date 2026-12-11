@@ -57,6 +57,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Reminders for new tasks used task id `0`, so a second new reminder replaced the first.
 - A Firestore failure during a task write or a sync no longer crashes the app.
 - A failed profile write during sign-up no longer leaves an account that cannot sign in.
+- The settings and reminder screens use the dark accent palette in dark mode. They now
+  derive the colour from the saved index and the effective theme, like the rest of the
+  app, instead of reading a fixed light palette.
 - A deadline that cannot be parsed, for example on a non-English device, no longer
   crashes the task list.
 - Deadlines are stored as ISO local dates instead of locale-formatted display text, so
