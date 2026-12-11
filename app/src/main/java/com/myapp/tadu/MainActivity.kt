@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
@@ -169,25 +170,10 @@ class MainActivity : ComponentActivity() {
         val syncViewModel: SyncViewModel = viewModel(
             factory = SyncViewModelFactory(Graph.taskRepository)
         )
-        val syncState by syncViewModel.syncState.collectAsState()
+        val syncState by syncViewModel.syncState.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val syncFailedMessage = stringResource(R.string.sync_failed)
         val retryLabel = stringResource(R.string.action_retry)
-
-        // A failed pull keeps the local rows, but the user must see that the cloud copy
-        // did not arrive. The snackbar stays until Retry is tapped or the pull succeeds.
-        LaunchedEffect(syncState) {
-            if (syncState == SyncState.Failed) {
-                val result = snackbarHostState.showSnackbar(
-                    message = syncFailedMessage,
-                    actionLabel = retryLabel,
-                    duration = SnackbarDuration.Indefinite,
-                )
-                if (result == SnackbarResult.ActionPerformed) {
-                    syncViewModel.sync()
-                }
-            }
-        }
 
         // Check if user is logged in - initialize properly
         var isLoggedIn by remember {
@@ -213,6 +199,23 @@ class MainActivity : ComponentActivity() {
             onDispose { auth.removeAuthStateListener(listener) }
         }
 
+        // A failed pull keeps the local rows, but the user must see that the cloud copy
+        // did not arrive. The snackbar stays until Retry is tapped or the pull succeeds.
+        // It is hidden after logout, when there is nothing to sync.
+        LaunchedEffect(syncState, isLoggedIn) {
+            if (isLoggedIn && syncState == SyncState.Failed) {
+                val result = snackbarHostState.showSnackbar(
+                    message = syncFailedMessage,
+                    actionLabel = retryLabel,
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Indefinite,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    syncViewModel.sync()
+                }
+            }
+        }
+
         // Pull cloud tasks first, then rebuild the alarm schedule. Doing both in one
         // effect keeps the order: a reminder that only exists in the cloud still gets
         // an alarm on this run instead of waiting for the next launch. The effect also
@@ -220,6 +223,9 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(isLoggedIn, settingsState.settingsLoaded, settingsState.notificationsEnabled) {
             if (isLoggedIn) {
                 syncViewModel.sync()
+            } else {
+                // Sign-out clears Room, so a pull from the old session must not keep writing.
+                syncViewModel.stop()
             }
             if (settingsState.settingsLoaded) {
                 Graph.reminderRescheduleManager.rescheduleAll()
@@ -251,7 +257,7 @@ class MainActivity : ComponentActivity() {
                     isLoggedIn = isLoggedIn
                 )
 
-                if (syncState == SyncState.Syncing) {
+                if (isLoggedIn && syncState == SyncState.Syncing) {
                     LinearProgressIndicator(
                         modifier = Modifier
                             .fillMaxWidth()

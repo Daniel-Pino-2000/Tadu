@@ -11,6 +11,7 @@ class FakeTaskCloudService : TaskCloudService {
 
     var failWrites = false
     var failReads = false
+    var readCalls = 0
 
     override suspend fun saveTask(task: Task): Result<Unit> {
         if (failWrites) return Result.Error(IllegalStateException("cloud write failed"))
@@ -25,6 +26,7 @@ class FakeTaskCloudService : TaskCloudService {
     }
 
     override suspend fun getAllTasks(): Result<List<Task>> {
+        readCalls++
         if (failReads) return Result.Error(IllegalStateException("cloud read failed"))
         return Result.Success(remote)
     }
