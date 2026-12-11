@@ -1,6 +1,7 @@
 package com.myapp.tadu.data.remote
 
 import com.myapp.tadu.data.Task
+import kotlinx.coroutines.CompletableDeferred
 
 /** In-memory [TaskCloudService] that can be told to fail, for JVM tests. */
 class FakeTaskCloudService : TaskCloudService {
@@ -11,6 +12,10 @@ class FakeTaskCloudService : TaskCloudService {
 
     var failWrites = false
     var failReads = false
+    var readCalls = 0
+
+    /** When set, a read waits here, so a test can act while the pull is in flight. */
+    var readGate: CompletableDeferred<Unit>? = null
 
     override suspend fun saveTask(task: Task): Result<Unit> {
         if (failWrites) return Result.Error(IllegalStateException("cloud write failed"))
@@ -25,6 +30,8 @@ class FakeTaskCloudService : TaskCloudService {
     }
 
     override suspend fun getAllTasks(): Result<List<Task>> {
+        readCalls++
+        readGate?.await()
         if (failReads) return Result.Error(IllegalStateException("cloud read failed"))
         return Result.Success(remote)
     }

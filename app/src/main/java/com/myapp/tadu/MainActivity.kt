@@ -26,20 +26,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.auth.FirebaseAuth
-import com.myapp.tadu.Graph.taskRepository
 import com.myapp.tadu.navigation.Navigation
 import com.myapp.tadu.ui.theme.MyToDoAppTheme
 import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.settings.createSettingsRepository
 import com.myapp.tadu.settings.SettingsViewModel
+import com.myapp.tadu.view_model.SyncState
+import com.myapp.tadu.view_model.SyncViewModel
+import com.myapp.tadu.view_model.SyncViewModelFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -162,6 +167,14 @@ class MainActivity : ComponentActivity() {
         val navController = rememberNavController()
         val settingsState by settingsViewModel.settingsState.collectAsState()
 
+        val syncViewModel: SyncViewModel = viewModel(
+            factory = SyncViewModelFactory(Graph.taskRepository)
+        )
+        val syncState by syncViewModel.syncState.collectAsStateWithLifecycle()
+        val snackbarHostState = remember { SnackbarHostState() }
+        val syncFailedMessage = stringResource(R.string.sync_failed)
+        val retryLabel = stringResource(R.string.action_retry)
+
         // Check if user is logged in - initialize properly
         var isLoggedIn by remember {
             mutableStateOf(FirebaseAuth.getInstance().currentUser != null)
@@ -186,17 +199,47 @@ class MainActivity : ComponentActivity() {
             onDispose { auth.removeAuthStateListener(listener) }
         }
 
-        // Pull cloud tasks first, then rebuild the alarm schedule. Doing both in one
-        // effect keeps the order: a reminder that only exists in the cloud still gets
-        // an alarm on this run instead of waiting for the next launch. The effect also
-        // runs when the notification toggle changes, which schedules or cancels alarms.
-        LaunchedEffect(isLoggedIn, settingsState.settingsLoaded, settingsState.notificationsEnabled) {
+        // A failed pull keeps the local rows, but the user must see that the cloud copy
+        // did not arrive. The snackbar stays until Retry is tapped or the pull succeeds.
+        // It is hidden after logout, when there is nothing to sync.
+        LaunchedEffect(syncState, isLoggedIn) {
+            if (isLoggedIn && syncState == SyncState.Failed) {
+                val result = snackbarHostState.showSnackbar(
+                    message = syncFailedMessage,
+                    actionLabel = retryLabel,
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Indefinite,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    syncViewModel.sync()
+                }
+            }
+        }
+
+        // Start the pull when the user is present, and stop it on sign-out so the old
+        // session cannot keep writing after Room is cleared.
+        LaunchedEffect(isLoggedIn) {
             if (isLoggedIn) {
-                taskRepository.syncFromCloud()
+                syncViewModel.sync()
+            } else {
+                syncViewModel.stop()
             }
-            if (settingsState.settingsLoaded) {
-                Graph.reminderRescheduleManager.rescheduleAll()
+        }
+
+        // Rebuild the schedule after a finished pull (including Retry), when the reminder
+        // toggle changes, and on sign-out. Waiting for the finished state means a reminder
+        // that only exists in the cloud still gets an alarm on this run.
+        LaunchedEffect(
+            isLoggedIn,
+            settingsState.settingsLoaded,
+            settingsState.notificationsEnabled,
+            syncState,
+        ) {
+            if (!settingsState.settingsLoaded) return@LaunchedEffect
+            if (isLoggedIn && (syncState == SyncState.Idle || syncState == SyncState.Syncing)) {
+                return@LaunchedEffect
             }
+            Graph.reminderRescheduleManager.rescheduleAll()
         }
 
         // Check battery optimization ONLY after user is logged in AND notifications are enabled
@@ -222,6 +265,19 @@ class MainActivity : ComponentActivity() {
                 Navigation(
                     navController = navController,
                     isLoggedIn = isLoggedIn
+                )
+
+                if (isLoggedIn && syncState == SyncState.Syncing) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.TopCenter)
+                    )
+                }
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
 
                 // Show battery optimization dialog when needed (only if logged in)
