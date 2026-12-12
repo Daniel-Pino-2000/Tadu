@@ -53,6 +53,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A sign-in no longer stops on a failed profile read. Firebase Auth already accepted the
+  password, so the app now falls back to the account in the session and reaches the task
+  list; the name is filled in on the next start when the profile reads.
 - Deleting an account no longer leaves it half-deleted. The profile is read before any
   deletion and written back if the final `user.delete()` step fails, so the user can
   still sign in and retry. Each failure names the step that stopped: task deletion,

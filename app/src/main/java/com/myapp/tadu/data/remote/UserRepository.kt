@@ -4,6 +4,7 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -59,14 +60,18 @@ class UserRepository(
             val firebaseUser = auth.currentUser
                 ?: return Result.Error(Exception("Login failed"))
 
-            // Get user info from Firestore
-            val snapshot = firestore.collection("users")
-                .document(firebaseUser.uid)
-                .get()
-                .await()
-
-            val user = snapshot.toObject(User::class.java)
-                ?: return Result.Error(Exception("User not found in Firestore"))
+            // The session is enough to use the app. The profile only adds the name, so a
+            // failed or missing read must not undo a successful sign-in.
+            val user = signedInUser(
+                uid = firebaseUser.uid,
+                email = firebaseUser.email,
+            ) {
+                firestore.collection("users")
+                    .document(firebaseUser.uid)
+                    .get()
+                    .await()
+                    .toObject(User::class.java)
+            }
 
             Result.Success(user)
         } catch (e: Exception) {
@@ -226,4 +231,24 @@ class UserRepository(
             Result.Error(e)
         }
     }
+}
+
+/**
+ * The user the app shows after a successful sign-in.
+ *
+ * Firebase Auth already accepted the password, so the account is usable even when the
+ * profile document is missing or cannot be read. Returning an error for that case left
+ * the user signed in on the login screen with no way forward, because the screen only
+ * moves to Home on success. A cancellation is not a read failure and still propagates.
+ */
+internal suspend fun signedInUser(
+    uid: String,
+    email: String?,
+    readProfile: suspend () -> User?,
+): User = try {
+    readProfile() ?: User(uid = uid, email = email.orEmpty())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    User(uid = uid, email = email.orEmpty())
 }
