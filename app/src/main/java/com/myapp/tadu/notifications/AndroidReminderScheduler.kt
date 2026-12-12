@@ -30,24 +30,17 @@ class AndroidReminderScheduler(
     private val alarmStore = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     override suspend fun schedule(task: Task) = withContext(Dispatchers.IO) {
-        // Only schedule if reminder time is set and in the future
         val reminderTime = task.reminderTime
-        if (reminderTime == null || reminderTime <= System.currentTimeMillis()) {
-            Log.d(TAG, "Skipping reminder for task ${task.id}: invalid time")
-            return@withContext
-        }
 
         try {
-            // Check if notifications are enabled in app settings
-            val notificationsEnabled = settingsRepository.notificationsEnabled.first()
-            if (!notificationsEnabled) {
-                Log.d(TAG, "Notifications disabled in settings, skipping schedule for task ${task.id}")
-                return@withContext
-            }
-
-            // Check system permissions
-            if (!hasRequiredPermissions()) {
-                Log.w(TAG, "Missing required permissions for scheduling exact alarms")
+            val decision = decideReminderSchedule(
+                reminderTime = reminderTime,
+                now = System.currentTimeMillis(),
+                notificationsEnabled = settingsRepository.notificationsEnabled.first(),
+                hasNotificationPermission = hasRequiredPermissions(),
+            )
+            if (decision != ReminderScheduleDecision.SCHEDULE || reminderTime == null) {
+                Log.d(TAG, "Skipping reminder for task ${task.id}: $decision")
                 return@withContext
             }
 
