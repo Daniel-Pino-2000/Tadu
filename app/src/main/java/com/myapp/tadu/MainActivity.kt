@@ -36,7 +36,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
-import com.google.firebase.auth.FirebaseAuth
 import com.myapp.tadu.navigation.Navigation
 import com.myapp.tadu.notifications.EXTRA_TASK_ID
 import com.myapp.tadu.notifications.NO_TASK_ID
@@ -45,6 +44,8 @@ import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.settings.createSettingsRepository
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.settings.SettingsViewModelFactory
+import com.myapp.tadu.view_model.AuthViewModel
+import com.myapp.tadu.view_model.AuthViewModelFactory
 import com.myapp.tadu.view_model.SyncState
 import com.myapp.tadu.view_model.SyncViewModel
 import com.myapp.tadu.view_model.SyncViewModelFactory
@@ -72,6 +73,18 @@ class MainActivity : ComponentActivity() {
             val settingsViewModel: SettingsViewModel = viewModel(
                 factory = remember {
                     SettingsViewModelFactory(applicationContext.createSettingsRepository())
+                }
+            )
+
+            // The auth session comes from the repository, so the activity does not build
+            // or listen to Firebase Auth itself.
+            val authViewModel: AuthViewModel = viewModel(
+                factory = remember {
+                    AuthViewModelFactory(
+                        taskRepository = Graph.taskRepository,
+                        reminderScheduler = Graph.reminderScheduler,
+                        userRepository = Graph.userRepository,
+                    )
                 }
             )
 
@@ -138,6 +151,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             MainContent(
                                 settingsViewModel = settingsViewModel,
+                                authViewModel = authViewModel,
                                 openTaskId = openTaskId,
                                 onOpenTaskHandled = { pendingTaskId.value = null },
                             )
@@ -180,6 +194,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MainContent(
         settingsViewModel: SettingsViewModel,
+        authViewModel: AuthViewModel,
         openTaskId: Long?,
         onOpenTaskHandled: () -> Unit,
     ) {
@@ -194,29 +209,9 @@ class MainActivity : ComponentActivity() {
         val syncFailedMessage = stringResource(R.string.sync_failed)
         val retryLabel = stringResource(R.string.action_retry)
 
-        // Check if user is logged in - initialize properly
-        var isLoggedIn by remember {
-            mutableStateOf(FirebaseAuth.getInstance().currentUser != null)
-        }
-
-        // Track if initial auth check is complete
-        var authCheckComplete by remember { mutableStateOf(false) }
-
-        DisposableEffect(Unit) {
-            val auth = FirebaseAuth.getInstance()
-            val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-                isLoggedIn = firebaseAuth.currentUser != null
-                authCheckComplete = true // Mark auth check as complete
-            }
-
-            auth.addAuthStateListener(listener)
-
-            // Trigger initial check immediately
-            isLoggedIn = auth.currentUser != null
-            authCheckComplete = true
-
-            onDispose { auth.removeAuthStateListener(listener) }
-        }
+        // The repository watches Firebase Auth, and the first value is already correct,
+        // so the screen needs no separate "auth check complete" state.
+        val isLoggedIn by authViewModel.signedIn.collectAsStateWithLifecycle()
 
         // A failed pull keeps the local rows, but the user must see that the cloud copy
         // did not arrive. The snackbar stays until Retry is tapped or the pull succeeds.
@@ -271,47 +266,38 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Show loading until auth check is complete
-        if (!authCheckComplete) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
+        Box(modifier = Modifier.fillMaxSize()) {
+            Navigation(
+                navController = navController,
+                isLoggedIn = isLoggedIn,
+                settingsViewModel = settingsViewModel,
+                authViewModel = authViewModel,
+                openTaskId = if (isLoggedIn) openTaskId else null,
+                onOpenTaskHandled = onOpenTaskHandled,
+            )
+
+            if (isLoggedIn && syncState == SyncState.Syncing) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                )
             }
-        } else {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Navigation(
-                    navController = navController,
-                    isLoggedIn = isLoggedIn,
-                    settingsViewModel = settingsViewModel,
-                    openTaskId = if (isLoggedIn) openTaskId else null,
-                    onOpenTaskHandled = onOpenTaskHandled,
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+
+            // Show battery optimization dialog when needed (only if logged in)
+            if (showBatteryOptimizationDialog && isLoggedIn) {
+                PermissionExplanationDialog(
+                    onConfirm = {
+                        showBatteryOptimizationDialog = false
+                        openBatteryOptimizationSettings()
+                    },
+                    onDismiss = { showBatteryOptimizationDialog = false }
                 )
-
-                if (isLoggedIn && syncState == SyncState.Syncing) {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                    )
-                }
-
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-
-                // Show battery optimization dialog when needed (only if logged in)
-                if (showBatteryOptimizationDialog && isLoggedIn) {
-                    PermissionExplanationDialog(
-                        onConfirm = {
-                            showBatteryOptimizationDialog = false
-                            openBatteryOptimizationSettings()
-                        },
-                        onDismiss = { showBatteryOptimizationDialog = false }
-                    )
-                }
             }
         }
     }

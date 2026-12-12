@@ -29,6 +29,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `Graph` owns the user repository and one reminder scheduler, and the ViewModels receive
+  their repositories through factories. Compose code no longer listens to Firebase Auth,
+  and the duplicate `Injection` service locator is gone.
 - Screen state is collected only while the screen is visible, and the activity keeps one
   `SettingsViewModel` across configuration changes, so a rotation no longer recreates it.
 - Enabled core library desugaring so `java.time` works on API 24 and 25.

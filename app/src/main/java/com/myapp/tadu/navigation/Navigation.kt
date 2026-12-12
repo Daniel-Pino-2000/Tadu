@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -26,11 +25,9 @@ import com.myapp.tadu.TaskHistoryView
 import com.myapp.tadu.TaskRemindersScreen
 import com.myapp.tadu.view_model.TaskViewModel
 import com.myapp.tadu.settings.SettingsViewModel
-import com.myapp.tadu.notifications.AndroidReminderScheduler
 import com.myapp.tadu.screens.LoginScreen
 import com.myapp.tadu.screens.SignUpScreen
 import com.myapp.tadu.view_model.AuthViewModel
-import com.myapp.tadu.view_model.AuthViewModelFactory
 import com.myapp.tadu.view_model.TaskViewModelFactory
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
@@ -40,23 +37,14 @@ fun Navigation(
     navController: NavHostController,
     isLoggedIn: Boolean,
     settingsViewModel: SettingsViewModel,
+    authViewModel: AuthViewModel,
     openTaskId: Long? = null,
     onOpenTaskHandled: () -> Unit = {},
 ) {
-    val context = LocalContext.current
-
-    val reminderScheduler = AndroidReminderScheduler(context)
-
     val taskViewModel: TaskViewModel = viewModel(
         factory = TaskViewModelFactory(
             taskRepository = Graph.taskRepository,
-            reminderScheduler = reminderScheduler
-        )
-    )
-
-    val authViewModel: AuthViewModel = viewModel(
-        factory = AuthViewModelFactory(
-            reminderScheduler = reminderScheduler
+            reminderScheduler = Graph.reminderScheduler,
         )
     )
 
