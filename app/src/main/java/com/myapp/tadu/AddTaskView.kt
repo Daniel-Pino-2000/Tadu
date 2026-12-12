@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -158,7 +159,11 @@ fun AddTaskView(
             reminderTime = existing.reminderTime
             reminderText = if (existing.reminderTime != null && existing.reminderTime!! > 0) {
                 existing.reminderTime?.toReminderDateTime()?.let { reminderDateTime ->
-                    "Set for ${reminderDateTime.date} at ${reminderDateTime.time}"
+                    context.getString(
+                        R.string.reminder_set_for_short,
+                        reminderDateTime.date,
+                        reminderDateTime.time
+                    )
                 }
             } else null
         } else if (id == 0L) {
@@ -235,7 +240,7 @@ fun AddTaskView(
                 textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                 placeholder = {
                     Text(
-                        "Task Title",
+                        stringResource(R.string.task_title_hint),
                         style = TextStyle(
                             fontSize = 20.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -271,7 +276,7 @@ fun AddTaskView(
                 ),
                 placeholder = {
                     Text(
-                        "Description",
+                        stringResource(R.string.task_description_hint),
                         style = TextStyle(
                             fontSize = 16.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -324,7 +329,7 @@ fun AddTaskView(
                         ) {
                             Column(modifier = Modifier.padding(18.dp)) {
                                 Text(
-                                    text = "Reminder was set",
+                                    text = stringResource(R.string.reminder_was_set),
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color.Gray
@@ -375,12 +380,12 @@ fun AddTaskView(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete Permanently",
+                            contentDescription = stringResource(R.string.action_delete_permanently),
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Delete",
+                            text = stringResource(R.string.action_delete),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -419,12 +424,12 @@ fun AddTaskView(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Event,
-                            contentDescription = "Add to Calendar",
+                            contentDescription = stringResource(R.string.action_add_to_calendar),
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Add to Calendar",
+                            text = stringResource(R.string.action_add_to_calendar),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -484,7 +489,11 @@ fun AddTaskView(
                 ) {
                     Icon(
                         imageVector = if (isHistoryMode) Icons.Default.Restore else Icons.Default.Check,
-                        contentDescription = if (isHistoryMode) "Restore Task" else "Submit Task",
+                        contentDescription = if (isHistoryMode) {
+                            stringResource(R.string.action_restore_task)
+                        } else {
+                            stringResource(R.string.action_submit_task)
+                        },
                         tint = Color.White
                     )
                 }
@@ -508,14 +517,14 @@ fun AddTaskView(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "Discard changes?",
+                            text = stringResource(R.string.discard_changes_title),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color.Black,
                             lineHeight = 24.sp
                         )
                         Text(
-                            text = "Your changes will be lost.",
+                            text = stringResource(R.string.discard_changes_message),
                             fontSize = 14.sp,
                             color = Color(0xFF757575),
                             lineHeight = 20.sp
@@ -535,7 +544,7 @@ fun AddTaskView(
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             ) {
                                 Text(
-                                    text = "Cancel",
+                                    text = stringResource(R.string.action_cancel),
                                     color = LocalDynamicColors.current.niceColor,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
@@ -551,7 +560,7 @@ fun AddTaskView(
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             ) {
                                 Text(
-                                    text = "Discard",
+                                    text = stringResource(R.string.action_discard),
                                     color = LocalDynamicColors.current.niceColor,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -581,14 +590,14 @@ fun AddTaskView(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "Delete permanently?",
+                            text = stringResource(R.string.delete_task_title),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Medium,
                             color = Color.Black,
                             lineHeight = 24.sp
                         )
                         Text(
-                            text = "This task will be permanently deleted and cannot be recovered.",
+                            text = stringResource(R.string.delete_task_message),
                             fontSize = 14.sp,
                             color = Color(0xFF757575),
                             lineHeight = 20.sp
@@ -607,7 +616,7 @@ fun AddTaskView(
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             ) {
                                 Text(
-                                    text = "Cancel",
+                                    text = stringResource(R.string.action_cancel),
                                     color = LocalDynamicColors.current.niceColor,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
@@ -623,7 +632,7 @@ fun AddTaskView(
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             ) {
                                 Text(
-                                    text = "Delete",
+                                    text = stringResource(R.string.action_delete),
                                     color = MaterialTheme.colorScheme.error,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold

@@ -80,7 +80,7 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
         // offset = DpOffset(x = 0.dp, y = 0.dp)
     ) {
         DropdownMenuItem(
-            text = { Text("Task History") },
+            text = { Text(stringResource(R.string.history_title)) },
             leadingIcon = {
                 Icon(
                     Icons.Outlined.History,
@@ -95,7 +95,7 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
         )
 
         DropdownMenuItem(
-            text = { Text("Calendar View") },
+            text = { Text(stringResource(R.string.calendar_title)) },
             leadingIcon = {
                 Icon(
                     Icons.Outlined.CalendarMonth,
@@ -110,7 +110,7 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
         )
 
         DropdownMenuItem(
-            text = { Text("Reminders") },
+            text = { Text(stringResource(R.string.reminder_title)) },
             leadingIcon = {
                 Icon(
                     Icons.Outlined.NotificationsActive,
@@ -125,7 +125,7 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
         )
 
         DropdownMenuItem(
-            text = { Text("Settings") },
+            text = { Text(stringResource(R.string.settings_title)) },
             leadingIcon = {
                 Icon(
                     Icons.Outlined.Settings,

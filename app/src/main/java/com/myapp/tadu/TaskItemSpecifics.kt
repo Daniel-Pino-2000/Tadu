@@ -206,7 +206,7 @@ fun TaskItem(task: Task, viewModel: TaskViewModel, currentRoute: String, undoToa
                         if (task.reminderTime != null) {
                             Icon(
                                 imageVector = Icons.Default.Notifications,
-                                contentDescription = "Has reminder",
+                                contentDescription = stringResource(R.string.task_has_reminder),
                                 modifier = Modifier.size(16.dp), // Original size
                                 tint = if (task.reminderTime!! <= System.currentTimeMillis()) colorResource(id = R.color.orange)
                                 else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) // Blue for future reminders
@@ -222,7 +222,7 @@ fun TaskItem(task: Task, viewModel: TaskViewModel, currentRoute: String, undoToa
                         if (task.address.isNotEmpty()) {
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
-                                contentDescription = "Has address",
+                                contentDescription = stringResource(R.string.task_has_address),
                                 modifier = Modifier
                                     .size(16.dp), // Original size
                                 tint = MaterialTheme.colorScheme.onSurface, // Theme-aware color
@@ -262,6 +262,8 @@ fun ModernLabel(
 }
 
 
+private enum class DateStatus { UNKNOWN, TODAY, YESTERDAY, PAST, TOMORROW, FUTURE }
+
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun DeadlineItem(task: Task, currentRoute: String) {
@@ -275,19 +277,19 @@ fun DeadlineItem(task: Task, currentRoute: String) {
     // composition: mark the deadline as needing a new date instead.
     val parsedDate = Deadline.parse(task.deadline, currentYear)
 
-    val dateStatus: String = when {
-        parsedDate == null -> "Unknown"
-        parsedDate.isEqual(today) -> "Today"
-        parsedDate.isEqual(yesterday) -> "Yesterday"
-        parsedDate.isBefore(today) -> "Past"
-        parsedDate.isEqual(tomorrow) -> "Tomorrow"
-        else -> "Future"
+    val dateStatus = when {
+        parsedDate == null -> DateStatus.UNKNOWN
+        parsedDate.isEqual(today) -> DateStatus.TODAY
+        parsedDate.isEqual(yesterday) -> DateStatus.YESTERDAY
+        parsedDate.isBefore(today) -> DateStatus.PAST
+        parsedDate.isEqual(tomorrow) -> DateStatus.TOMORROW
+        else -> DateStatus.FUTURE
     }
 
     val iconColor = when (dateStatus) {
-        "Today" -> colorResource(id = R.color.blue_today)
-        "Past", "Yesterday" -> colorResource(id = R.color.red_yesterday)
-        "Future", "Tomorrow" -> colorResource(id = R.color.green_tomorrow)
+        DateStatus.TODAY -> colorResource(id = R.color.blue_today)
+        DateStatus.PAST, DateStatus.YESTERDAY -> colorResource(id = R.color.red_yesterday)
+        DateStatus.FUTURE, DateStatus.TOMORROW -> colorResource(id = R.color.green_tomorrow)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -296,7 +298,9 @@ fun DeadlineItem(task: Task, currentRoute: String) {
         stringResource(id = R.string.deadline_date_missing)
     } else {
         when (dateStatus) {
-            "Today", "Yesterday", "Tomorrow" -> dateStatus
+            DateStatus.TODAY -> stringResource(R.string.task_date_today)
+            DateStatus.YESTERDAY -> stringResource(R.string.task_date_yesterday)
+            DateStatus.TOMORROW -> stringResource(R.string.task_date_tomorrow)
             else -> if (parsedDate.year != currentYear) {
                 Deadline.withYear(parsedDate) // include year
             } else {
@@ -305,7 +309,7 @@ fun DeadlineItem(task: Task, currentRoute: String) {
         }
     }
 
-    if (currentRoute != "today" || dateStatus != "Today") {
+    if (currentRoute != "today" || dateStatus != DateStatus.TODAY) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.Default.DateRange,
@@ -419,7 +423,7 @@ fun CircularCheckbox(
         if (checkmarkScale > 0f) {
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "Checked",
+                contentDescription = stringResource(R.string.task_checked),
                 tint = checkmarkColor,
                 modifier = Modifier
                     .size(size * 0.65f)
@@ -493,6 +497,6 @@ fun openAddressInMaps(context: Context, address: String) {
         }
     } catch (e: Exception) {
         Log.e("MapsLaunch", "Failed to open maps", e)
-        Toast.makeText(context, "Unable to open maps", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.maps_open_failed), Toast.LENGTH_SHORT).show()
     }
 }

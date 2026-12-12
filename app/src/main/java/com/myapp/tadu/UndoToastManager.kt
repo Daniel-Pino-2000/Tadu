@@ -1,5 +1,6 @@
 package com.myapp.tadu
 
+import android.content.Context
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -8,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class UndoToastManager(
+    internal val context: Context,
     private val snackbarHostState: SnackbarHostState,
     private val coroutineScope: CoroutineScope
 ) {
@@ -33,7 +35,7 @@ class UndoToastManager(
 
             val snackbarResult = snackbarHostState.showSnackbar(
                 message = message,
-                actionLabel = "Undo",
+                actionLabel = context.getString(R.string.action_undo),
                 duration = SnackbarDuration.Short
             )
 
@@ -54,12 +56,12 @@ class UndoToastManager(
      * Convenience function specifically for task completion with immediate state change
      */
     fun showTaskCompletedToast(
-        taskName: String = "Task",
+        taskName: String = context.getString(R.string.task_default_name),
         onComplete: suspend () -> Unit,
         onRestore: suspend () -> Unit
     ) {
         showUndoToast(
-            message = "$taskName completed",
+            message = context.getString(R.string.undo_task_completed, taskName),
             onImmediateChange = onComplete,
             onUndo = onRestore
         )
@@ -69,12 +71,12 @@ class UndoToastManager(
      * Convenience function specifically for task deletion with immediate state change
      */
     fun showTaskDeletedToast(
-        taskName: String = "Task",
+        taskName: String = context.getString(R.string.task_default_name),
         onDelete: suspend () -> Unit,
         onRestore: suspend () -> Unit
     ) {
         showUndoToast(
-            message = "$taskName deleted",
+            message = context.getString(R.string.undo_task_deleted, taskName),
             onImmediateChange = onDelete,
             onUndo = onRestore
         )
@@ -91,7 +93,7 @@ class UndoToastManager(
 // Extension function to make it easier to use in your existing code
 suspend fun UndoToastManager.showTaskActionToast(
     action: TaskAction,
-    taskName: String = "Task",
+    taskName: String = context.getString(R.string.task_default_name),
     onExecute: suspend () -> Unit,
     onRestore: suspend () -> Unit
 ) {
