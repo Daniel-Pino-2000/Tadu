@@ -212,7 +212,7 @@ fun SettingsScreen(
         TopAppBar(
             title = {
                 Text(
-                    "Settings",
+                    stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.SemiBold
                     )
@@ -230,7 +230,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = dynamicColors.dropMenuIconGray
                     )
                 }
@@ -252,21 +252,21 @@ fun SettingsScreen(
             item {
                 UserProfileSection(
                     userName = currentUser?.let { "${it.firstName} ${it.lastName}" },
-                    userEmail = userEmail ?: "No email"
+                    userEmail = userEmail ?: stringResource(R.string.settings_no_email)
                 )
             }
 
             // Theme & Appearance Section
             item {
-                SettingsSection(title = "Appearance") {
+                SettingsSection(title = stringResource(R.string.settings_appearance)) {
                     // Theme Mode Setting
                     SettingsItem(
                         icon = Icons.Default.Palette,
-                        title = "Theme",
+                        title = stringResource(R.string.settings_theme),
                         subtitle = when (currentThemeMode) {
-                            ThemeMode.LIGHT -> "Light theme"
-                            ThemeMode.DARK -> "Dark theme"
-                            ThemeMode.SYSTEM -> "Follow system theme"
+                            ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                            ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                            ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
                         },
                         onClick = { if (interactionEnabled) showThemeDialog = true }
                     )
@@ -280,8 +280,8 @@ fun SettingsScreen(
                     // Accent Color Setting
                     SettingsItem(
                         icon = Icons.Default.Palette,
-                        title = "Accent Color",
-                        subtitle = "Customize app colors",
+                        title = stringResource(R.string.settings_accent_color),
+                        subtitle = stringResource(R.string.settings_accent_color_subtitle),
                         onClick = {if (interactionEnabled) showColorPicker = true },
                         trailingContent = {
                             Box(
@@ -305,10 +305,10 @@ fun SettingsScreen(
 
             // Notifications & Reminders Section
             item {
-                SettingsSection(title = "Notifications") {
+                SettingsSection(title = stringResource(R.string.settings_notifications)) {
                     SettingsSwitchItem(
                         icon = Icons.Default.Notifications,
-                        title = "Task Notifications",
+                        title = stringResource(R.string.settings_task_notifications),
                         subtitle = getNotificationSubtitle(
                             hasPermission = hasNotificationPermission,
                             isEnabled = notificationsEnabled
@@ -339,11 +339,11 @@ fun SettingsScreen(
 
             // Account Section
             item {
-                SettingsSection(title = "Account") {
+                SettingsSection(title = stringResource(R.string.settings_account)) {
                     SettingsItem(
                         icon = Icons.Default.ExitToApp,
-                        title = "Logout",
-                        subtitle = "Sign out of your account",
+                        title = stringResource(R.string.settings_logout),
+                        subtitle = stringResource(R.string.settings_logout_subtitle),
                         onClick = {if (interactionEnabled) showLogoutDialog = true }
                     )
                 }
@@ -351,11 +351,11 @@ fun SettingsScreen(
 
             // Danger Zone Section
             item {
-                SettingsSection(title = "Danger zone") {
+                SettingsSection(title = stringResource(R.string.settings_danger_zone)) {
                     SettingsItem(
                         icon = Icons.Default.Delete,
-                        title = "Delete account",
-                        subtitle = "Permanently delete your account and all data",
+                        title = stringResource(R.string.settings_delete_account),
+                        subtitle = stringResource(R.string.settings_delete_account_subtitle),
                         titleColor = MaterialTheme.colorScheme.error,
                         iconTint = MaterialTheme.colorScheme.error,
                         onClick = {if (interactionEnabled) showDeleteAccountDialog = true }
@@ -392,7 +392,7 @@ fun SettingsScreen(
             },
             title = {
                 Text(
-                    text = "Logout",
+                    text = stringResource(R.string.settings_logout),
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.SemiBold
                     )
@@ -401,7 +401,7 @@ fun SettingsScreen(
             text = {
                 Column {
                     Text(
-                        text = "Are you sure you want to logout? You'll need to sign in again to access your tasks.",
+                        text = stringResource(R.string.settings_logout_message),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     if (logoutLoading) {
@@ -439,7 +439,7 @@ fun SettingsScreen(
                     )
                 ) {
                     Text(
-                        "Logout",
+                        stringResource(R.string.settings_logout),
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -453,7 +453,7 @@ fun SettingsScreen(
                     enabled = !logoutLoading
                 ) {
                     Text(
-                        "Cancel",
+                        stringResource(R.string.action_cancel),
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -579,7 +579,7 @@ private fun DeleteAccountDialog(
         },
         title = {
             Text(
-                "Delete account",
+                stringResource(R.string.settings_delete_account),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.SemiBold
                 )
@@ -588,8 +588,7 @@ private fun DeleteAccountDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    "This will permanently delete your account and all your tasks. " +
-                            "This action cannot be undone.",
+                    stringResource(R.string.settings_delete_account_message),
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -597,7 +596,7 @@ private fun DeleteAccountDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Enter your password") },
+                    label = { Text(stringResource(R.string.settings_enter_password)) },
                     visualTransformation = if (passwordVisible) {
                         VisualTransformation.None
                     } else {
@@ -612,9 +611,9 @@ private fun DeleteAccountDialog(
                                     Icons.Default.VisibilityOff
                                 },
                                 contentDescription = if (passwordVisible) {
-                                    "Hide password"
+                                    stringResource(R.string.auth_hide_password)
                                 } else {
-                                    "Show password"
+                                    stringResource(R.string.auth_show_password)
                                 }
                             )
                         }
@@ -683,13 +682,13 @@ private fun DeleteAccountDialog(
                             strokeWidth = 2.dp
                         )
                         Text(
-                            "Deleting...",
+                            stringResource(R.string.settings_deleting),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 } else {
                     Text(
-                        "Delete permanently",
+                        stringResource(R.string.settings_delete_permanently),
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -701,7 +700,7 @@ private fun DeleteAccountDialog(
                 enabled = !isLoading
             ) {
                 Text(
-                    "Cancel",
+                    stringResource(R.string.action_cancel),
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -752,7 +751,7 @@ private fun UserProfileSection(
                 } else {
                     Icon(
                         imageVector = Icons.Default.Person,
-                        contentDescription = "User profile",
+                        contentDescription = stringResource(R.string.settings_user_profile),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(28.dp)
                     )
@@ -789,11 +788,12 @@ private fun UserProfileSection(
 /**
  * Get appropriate subtitle text for notification setting
  */
+@Composable
 private fun getNotificationSubtitle(hasPermission: Boolean, isEnabled: Boolean): String {
     return when {
-        !hasPermission -> "Permission required - tap to enable"
-        isEnabled -> "Get reminded about your tasks"
-        else -> "Tap to enable task notifications"
+        !hasPermission -> stringResource(R.string.settings_notification_permission_needed)
+        isEnabled -> stringResource(R.string.settings_notification_on)
+        else -> stringResource(R.string.settings_notification_off)
     }
 }
 
@@ -855,9 +855,9 @@ private fun NotificationPermissionDialog(
         title = {
             Text(
                 text = if (shouldShowRationale) {
-                    "Notification Permission Required"
+                    stringResource(R.string.notification_permission_required_title)
                 } else {
-                    "Enable Notifications"
+                    stringResource(R.string.notification_permission_enable_title)
                 },
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.SemiBold
@@ -867,9 +867,9 @@ private fun NotificationPermissionDialog(
         text = {
             Text(
                 text = if (shouldShowRationale) {
-                    "Notifications are disabled for this app. To receive task reminders, please enable notifications in your device settings."
+                    stringResource(R.string.notification_permission_required_message)
                 } else {
-                    "Allow notifications to get reminded about your tasks and deadlines."
+                    stringResource(R.string.notification_permission_allow_message)
                 },
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -878,14 +878,14 @@ private fun NotificationPermissionDialog(
             if (shouldShowRationale) {
                 TextButton(onClick = onOpenSettings) {
                     Text(
-                        "Open Settings",
+                        stringResource(R.string.action_open_settings),
                         fontWeight = FontWeight.Medium
                     )
                 }
             } else {
                 TextButton(onClick = onRetry) {
                     Text(
-                        "Allow",
+                        stringResource(R.string.action_allow),
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -894,7 +894,7 @@ private fun NotificationPermissionDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(
-                    "Cancel",
+                    stringResource(R.string.action_cancel),
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -1066,7 +1066,7 @@ private fun ThemeSelectionDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                "Choose theme",
+                stringResource(R.string.settings_choose_theme),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1099,9 +1099,9 @@ private fun ThemeSelectionDialog(
                         Spacer(modifier = Modifier.width(16.dp))
                         Text(
                             text = when (theme) {
-                                ThemeMode.LIGHT -> "Light theme"
-                                ThemeMode.DARK -> "Dark theme"
-                                ThemeMode.SYSTEM -> "Follow system theme"
+                                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                                ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
                             },
                             style = MaterialTheme.typography.bodyLarge
                         )
@@ -1117,7 +1117,7 @@ private fun ThemeSelectionDialog(
                 )
             ) {
                 Text(
-                    "Done",
+                    stringResource(R.string.action_done),
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -1151,7 +1151,7 @@ private fun ColorPickerDialog(
                 modifier = Modifier.padding(28.dp)
             ) {
                 Text(
-                    text = "Choose accent color",
+                    text = stringResource(R.string.settings_choose_accent_color),
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.SemiBold
                     ),
@@ -1194,7 +1194,7 @@ private fun ColorPickerDialog(
                         )
                     ) {
                         Text(
-                            "Cancel",
+                            stringResource(R.string.action_cancel),
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -1236,7 +1236,7 @@ private fun ColorOption(
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.settings_selected),
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
                 )
