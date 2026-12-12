@@ -53,6 +53,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The logout upload and the sync push-back only send the signed-in account's tasks to
+  Firestore. A row left behind by an earlier account on the same device is no longer
+  uploaded into the new account's cloud document.
 - Sync merges the cloud copy into Room instead of overwriting it. Every write records
   `task-updated-at`, and the newer copy wins: an edit from another device replaces the
   older local row, a newer local edit is kept and pushed back, a delete on another
