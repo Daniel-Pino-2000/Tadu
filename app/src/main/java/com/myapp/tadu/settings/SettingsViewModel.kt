@@ -18,6 +18,7 @@ data class SettingsState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentColorIndex: Int = 0,
     val notificationsEnabled: Boolean = true,
+    val batteryPromptHandled: Boolean = false,
 )
 
 class SettingsViewModel(private val repo: SettingsRepository) : ViewModel() {
@@ -25,14 +26,16 @@ class SettingsViewModel(private val repo: SettingsRepository) : ViewModel() {
     val settingsState: StateFlow<SettingsState> = combine(
         repo.themeMode,
         repo.accentColorIndex,
-        repo.notificationsEnabled
-    ) { themeMode, accentColorIndex, notificationsEnabled ->
+        repo.notificationsEnabled,
+        repo.batteryPromptHandled,
+    ) { themeMode, accentColorIndex, notificationsEnabled, batteryPromptHandled ->
         SettingsState(
             isLoading = false,
             settingsLoaded = true,
             themeMode = themeMode,
             accentColorIndex = accentColorIndex,
-            notificationsEnabled = notificationsEnabled
+            notificationsEnabled = notificationsEnabled,
+            batteryPromptHandled = batteryPromptHandled,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -63,6 +66,11 @@ class SettingsViewModel(private val repo: SettingsRepository) : ViewModel() {
                 ?: 0
             repo.setAccentColorIndex(index)
         }
+    }
+
+    /** Records that the battery prompt was shown, so it does not return on launch. */
+    fun markBatteryPromptHandled() {
+        viewModelScope.launch { repo.setBatteryPromptHandled() }
     }
 
     fun updateNotificationsEnabled(enabled: Boolean) {
