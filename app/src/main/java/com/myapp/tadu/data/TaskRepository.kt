@@ -54,7 +54,7 @@ class TaskRepository(
             task
         }
 
-        val stored = owned(withIsoDeadline(taskWithId))
+        val stored = stamped(taskWithId)
         taskDao.addTask(stored)
         mirror { cloudService.saveTask(stored) }
         return stored
@@ -75,32 +75,34 @@ class TaskRepository(
 
     // Soft delete a task
     suspend fun softDeleteTask(taskId: Long) {
-        taskDao.softDeleteTask(taskId)
+        // The same time stamps the delete and the write, so a pull can order them.
+        val now = System.currentTimeMillis()
+        taskDao.softDeleteTask(taskId, now)
         // Another delete may have removed the row already; then there is nothing to mirror.
         taskDao.getTaskById(taskId).first()?.let { task -> mirror { cloudService.saveTask(task) } }
     }
 
     // Mark a task as completed
     suspend fun markTaskCompleted(taskId: Long) {
-        taskDao.markTaskCompleted(taskId)
+        taskDao.markTaskCompleted(taskId, System.currentTimeMillis())
         taskDao.getTaskById(taskId).first()?.let { task -> mirror { cloudService.saveTask(task) } }
     }
 
     // Mark a task as pending (uncompleted)
     suspend fun markTaskPending(taskId: Long) {
-        taskDao.markTaskPending(taskId)
+        taskDao.markTaskPending(taskId, System.currentTimeMillis())
         taskDao.getTaskById(taskId).first()?.let { task -> mirror { cloudService.saveTask(task) } }
     }
 
     // Restore a deleted task
     suspend fun restoreTask(taskId: Long) {
-        taskDao.restoreTask(taskId)
+        taskDao.restoreTask(taskId, System.currentTimeMillis())
         taskDao.getTaskById(taskId).first()?.let { task -> mirror { cloudService.saveTask(task) } }
     }
 
     // Update a task
     suspend fun updateATask(task: Task) {
-        val stored = owned(withIsoDeadline(task))
+        val stored = stamped(task)
         taskDao.updateATask(stored)
         mirror { cloudService.saveTask(stored) }
     }
@@ -112,12 +114,12 @@ class TaskRepository(
     }
 
     /**
-     * Pulls the cloud copy into Room.
+     * Pulls the cloud copy into Room and merges it, newest write wins.
      *
      * Room stays the source of truth, so a failed pull leaves the local rows untouched
      * and only reports `false`. A pull that started before [clearLocalTasks] also reports
-     * `false` and writes nothing, so it cannot restore the previous user's rows. Merge
-     * rules for edits made on two devices are still open (see `docs/ARCHITECTURE.md`).
+     * `false` and writes nothing, so it cannot restore the previous user's rows. The merge
+     * rules are in [mergePulledTasks].
      */
     suspend fun syncFromCloud(): Boolean {
         val version = localWriteMutex.withLock { sessionVersion }
@@ -126,16 +128,45 @@ class TaskRepository(
                 if (version != sessionVersion) {
                     false
                 } else {
-                    result.data.forEach { remote ->
-                        val task = owned(withIsoDeadline(remote))
-                        taskDao.upsertTask(task)
-                        if (task != remote) mirror { cloudService.saveTask(task) }
-                    }
+                    mergePulledTasks(result.data)
                     true
                 }
             }
             is Result.Error -> false
         }
+    }
+
+    /**
+     * Merges a cloud snapshot into Room. The copy with the newer [Task.updatedAt] wins:
+     *
+     * - A newer remote row replaces the local row. That covers an edit from another
+     *   device and a remote delete, because a delete is a row with `isDeleted` set.
+     * - A newer local row is kept and pushed, so an offline edit is not reverted.
+     * - Equal times take the remote row. Two devices that hold the same state then end
+     *   on the same copy instead of pushing each other's version back and forth.
+     * - A row that exists only locally is kept and pushed: it never reached the cloud,
+     *   or it was written after the snapshot was taken.
+     */
+    private suspend fun mergePulledTasks(remote: List<Task>) {
+        val localById = taskDao.getAllTasksOnce().associateBy { it.id }
+
+        remote.forEach { remoteTask ->
+            val incoming = owned(withIsoDeadline(remoteTask))
+            val local = localById[incoming.id]
+            if (local != null && local.updatedAt > incoming.updatedAt) {
+                mirror { cloudService.saveTask(local) }
+            } else {
+                taskDao.upsertTask(incoming)
+                // A legacy deadline was rewritten on the way in, so store the ISO value
+                // in the cloud too instead of leaving the old text there.
+                if (incoming != remoteTask) mirror { cloudService.saveTask(incoming) }
+            }
+        }
+
+        val remoteIds = remote.mapTo(HashSet()) { it.id }
+        localById.values
+            .filter { it.id !in remoteIds }
+            .forEach { local -> mirror { cloudService.saveTask(local) } }
     }
 
     /**
@@ -200,6 +231,13 @@ class TaskRepository(
     private fun mirror(write: suspend () -> Unit) {
         syncScope.launch { write() }
     }
+
+    /**
+     * Stamps a local write with the owner and the write time. The time decides which copy
+     * wins when the same task was changed on two devices.
+     */
+    private fun stamped(task: Task, now: Long = System.currentTimeMillis()): Task =
+        owned(withIsoDeadline(task)).copy(updatedAt = now)
 
     /**
      * Stamps a row with the signed-in account, so a later read can tell whose task it is.

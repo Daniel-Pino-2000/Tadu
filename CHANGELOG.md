@@ -53,6 +53,13 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Sync merges the cloud copy into Room instead of overwriting it. Every write records
+  `task-updated-at`, and the newer copy wins: an edit from another device replaces the
+  older local row, a newer local edit is kept and pushed back, a delete on another
+  device removes the task locally, and a task that exists only on the device is kept and
+  uploaded. Two devices with the same write time settle on the cloud copy, so they
+  converge instead of overwriting each other. Room moves to version 3 (migration 2 → 3
+  adds the column).
 - Local tasks are scoped to the signed-in account. Each row records its owner, and every
   read only returns the signed-in account's rows, so a second account on the same device
   no longer sees the previous account's tasks, even when process death or a failed clear

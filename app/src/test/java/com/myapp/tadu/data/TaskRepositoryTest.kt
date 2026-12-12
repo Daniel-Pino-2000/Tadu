@@ -132,6 +132,60 @@ class TaskRepositoryTest {
     }
 
     @Test
+    fun `a newer edit from another device replaces the local row`(): Unit = runBlocking {
+        dao.addTask(Task(id = 5L, title = "Old title", updatedAt = 100L))
+        cloud.remote = listOf(Task(id = 5L, title = "New title", updatedAt = 200L))
+
+        assertTrue(repository.syncFromCloud())
+
+        assertEquals("New title", dao.snapshot().single().title)
+        assertTrue(cloud.saved.isEmpty())
+    }
+
+    @Test
+    fun `a newer local edit is kept and pushed back`(): Unit = runBlocking {
+        dao.addTask(Task(id = 5L, title = "Local edit", updatedAt = 300L))
+        cloud.remote = listOf(Task(id = 5L, title = "Remote edit", updatedAt = 200L))
+
+        assertTrue(repository.syncFromCloud())
+
+        assertEquals("Local edit", dao.snapshot().single().title)
+        assertEquals("Local edit", cloud.saved.single().title)
+    }
+
+    @Test
+    fun `a newer delete from another device removes the task`(): Unit = runBlocking {
+        dao.addTask(Task(id = 5L, title = "Delete me", updatedAt = 100L))
+        cloud.remote = listOf(
+            Task(id = 5L, title = "Delete me", isDeleted = true, deletionDate = 200L, updatedAt = 200L)
+        )
+
+        assertTrue(repository.syncFromCloud())
+
+        assertTrue(dao.snapshot().single().isDeleted)
+    }
+
+    @Test
+    fun `a task that only exists locally is kept and pushed`(): Unit = runBlocking {
+        dao.addTask(Task(id = 6L, title = "Offline", updatedAt = 50L))
+
+        assertTrue(repository.syncFromCloud())
+
+        assertEquals(listOf("Offline"), dao.snapshot().map { it.title })
+        assertEquals(listOf(6L), cloud.saved.map { it.id })
+    }
+
+    @Test
+    fun `equal write times take the remote copy`(): Unit = runBlocking {
+        dao.addTask(Task(id = 5L, title = "Local", updatedAt = 100L))
+        cloud.remote = listOf(Task(id = 5L, title = "Remote", updatedAt = 100L))
+
+        assertTrue(repository.syncFromCloud())
+
+        assertEquals("Remote", dao.snapshot().single().title)
+    }
+
+    @Test
     fun `a read only returns the tasks of the signed-in account`(): Unit = runBlocking {
         dao.addTask(Task(id = 1L, title = "A's task", ownerUid = "user-a"))
         dao.addTask(Task(id = 2L, title = "B's task", ownerUid = "user-b"))
