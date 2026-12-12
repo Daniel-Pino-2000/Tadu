@@ -110,22 +110,32 @@ class FakeTaskDao : TaskDao() {
 
     override suspend fun softDeleteTask(id: Long, timestamp: Long) {
         val task = tasks[id] ?: return
-        tasks[id] = task.copy(isDeleted = true, deletionDate = timestamp)
+        tasks[id] = task.copy(isDeleted = true, deletionDate = timestamp, updatedAt = timestamp)
         publish()
     }
 
     override suspend fun markTaskCompleted(id: Long, timestamp: Long) {
         val task = tasks[id] ?: return
-        tasks[id] = task.copy(isCompleted = true, completionDate = timestamp)
+        tasks[id] = task.copy(isCompleted = true, completionDate = timestamp, updatedAt = timestamp)
         publish()
     }
 
-    override suspend fun markTaskPending(id: Long) {
-        notUsed()
+    override suspend fun markTaskPending(id: Long, timestamp: Long) {
+        val task = tasks[id] ?: return
+        tasks[id] = task.copy(isCompleted = false, completionDate = null, updatedAt = timestamp)
+        publish()
     }
 
-    override suspend fun restoreTask(id: Long) {
-        notUsed()
+    override suspend fun restoreTask(id: Long, timestamp: Long) {
+        val task = tasks[id] ?: return
+        tasks[id] = task.copy(
+            isDeleted = false,
+            deletionDate = null,
+            isCompleted = false,
+            completionDate = null,
+            updatedAt = timestamp,
+        )
+        publish()
     }
 
     override suspend fun permanentlyDeleteOldTasks(cutoffTime: Long) {

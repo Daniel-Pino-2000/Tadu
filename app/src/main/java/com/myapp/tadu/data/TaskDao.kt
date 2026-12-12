@@ -42,8 +42,9 @@ abstract class TaskDao {
     @Delete
     abstract suspend fun deleteATask(taskEntity: Task)
 
-    // Soft delete (mark as deleted)
-    @Query("UPDATE `task-table` SET `task-deleted` = 1, `task-deletion-date` = :timestamp WHERE id = :id")
+    // Soft delete (mark as deleted). Both dates move with the write, so a pull can tell
+    // a newer delete from an older edit.
+    @Query("UPDATE `task-table` SET `task-deleted` = 1, `task-deletion-date` = :timestamp, `task-updated-at` = :timestamp WHERE id = :id")
     abstract suspend fun softDeleteTask(id: Long, timestamp: Long = System.currentTimeMillis())
 
     // Null when the row is gone, for example after two quick deletes.
@@ -66,16 +67,16 @@ abstract class TaskDao {
     abstract fun  getFinishedTasks():Flow<List<Task>>
 
     // Mark task as completed
-    @Query("UPDATE `task-table` SET `task-completed` = 1, `task-completion-date` = :timestamp WHERE id = :id")
+    @Query("UPDATE `task-table` SET `task-completed` = 1, `task-completion-date` = :timestamp, `task-updated-at` = :timestamp WHERE id = :id")
     abstract suspend fun markTaskCompleted(id: Long, timestamp: Long = System.currentTimeMillis())
 
     // Mark task as pending (uncompleted)
-    @Query("UPDATE `task-table` SET `task-completed` = 0, `task-completion-date` = NULL WHERE id = :id")
-    abstract suspend fun markTaskPending(id: Long)
+    @Query("UPDATE `task-table` SET `task-completed` = 0, `task-completion-date` = NULL, `task-updated-at` = :timestamp WHERE id = :id")
+    abstract suspend fun markTaskPending(id: Long, timestamp: Long = System.currentTimeMillis())
 
     // Restore deleted task
-    @Query("UPDATE `task-table` SET `task-deleted` = 0, `task-deletion-date` = NULL, `task-completed` = 0, `task-completion-date` = NULL WHERE id = :id")
-    abstract suspend fun restoreTask(id: Long)
+    @Query("UPDATE `task-table` SET `task-deleted` = 0, `task-deletion-date` = NULL, `task-completed` = 0, `task-completion-date` = NULL, `task-updated-at` = :timestamp WHERE id = :id")
+    abstract suspend fun restoreTask(id: Long, timestamp: Long = System.currentTimeMillis())
 
     // Permanently delete old completed/deleted tasks
     @Query("DELETE FROM `task-table` WHERE (`task-deleted` = 1 OR `task-completed` = 1) AND (`task-deletion-date` < :cutoffTime OR `task-completion-date` < :cutoffTime)")

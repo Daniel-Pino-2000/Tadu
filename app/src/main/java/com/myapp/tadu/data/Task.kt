@@ -43,5 +43,10 @@ data class Task(
     // Uid of the account that owns the row. Rows written before this column existed keep
     // an empty value until the signed-in user claims them.
     @ColumnInfo(name = "task-owner", defaultValue = "")
-    var ownerUid: String = ""
+    var ownerUid: String = "",
+
+    // Time of the last local or remote write. The newest copy wins when two devices
+    // changed the same task. `0` means the row was written before this column existed.
+    @ColumnInfo(name = "task-updated-at", defaultValue = "0")
+    var updatedAt: Long = 0L
 )

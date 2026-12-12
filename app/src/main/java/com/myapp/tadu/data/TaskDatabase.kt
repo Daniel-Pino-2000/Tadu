@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Task::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class TaskDatabase : RoomDatabase() {
@@ -24,6 +24,18 @@ abstract class TaskDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "ALTER TABLE `task-table` ADD COLUMN `task-owner` TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
+        /**
+         * Adds the last-write time used by the pull merge. A row written by an older
+         * version gets `0`, so the first pull treats it as the oldest copy.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `task-table` ADD COLUMN `task-updated-at` INTEGER NOT NULL DEFAULT 0"
                 )
             }
         }
