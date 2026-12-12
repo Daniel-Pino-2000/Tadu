@@ -34,10 +34,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -427,24 +429,52 @@ fun CircularCheckbox(
     }
 }
 
+/**
+ * Shows the platform date picker for as long as this composable is in the composition.
+ *
+ * The dialog belongs to the composition. A rotation or a hidden screen closes it in
+ * [DisposableEffect]'s cleanup, and the next composition opens a fresh one, so two dialogs
+ * never stack up. Resetting the "picker is open" state belongs in [onDateSelected] and
+ * [onDismiss]; nothing is written while composing.
+ */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun DatePicker(onDateSelected: (String) -> Unit) {
+fun DatePicker(
+    onDateSelected: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
-    val calendar = Calendar.getInstance()
+    // The callbacks can change while the dialog lives, for example when the edited task id
+    // changes. Read the newest one at call time instead of the one captured here.
+    val currentOnDateSelected by rememberUpdatedState(onDateSelected)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
 
-    val year = calendar.get(Calendar.YEAR)
-    val month = calendar.get(Calendar.MONTH)
-    val day = calendar.get(Calendar.DAY_OF_MONTH)
+    DisposableEffect(context) {
+        val today = Calendar.getInstance()
+        var disposed = false
 
-    DatePickerDialog(
-        context,
-        { _, selectedYear, selectedMonth, selectedDay ->
-            val selectedLocalDate = LocalDate.of(selectedYear, selectedMonth + 1, selectedDay)
-            onDateSelected(Deadline.from(selectedLocalDate))
-        },
-        year, month, day
-    ).show()
+        val dialog = DatePickerDialog(
+            context,
+            { _, selectedYear, selectedMonth, selectedDay ->
+                val selectedLocalDate = LocalDate.of(selectedYear, selectedMonth + 1, selectedDay)
+                currentOnDateSelected(Deadline.from(selectedLocalDate))
+            },
+            today.get(Calendar.YEAR),
+            today.get(Calendar.MONTH),
+            today.get(Calendar.DAY_OF_MONTH),
+        ).apply {
+            // A cancelled picker must close the caller's state, but the cleanup below also
+            // dismisses the window and must not report that as a user cancel.
+            setOnCancelListener { if (!disposed) currentOnDismiss() }
+            setOnDismissListener { if (!disposed) currentOnDismiss() }
+        }
+        dialog.show()
+
+        onDispose {
+            disposed = true
+            dialog.dismiss()
+        }
+    }
 }
 
 fun openAddressInMaps(context: Context, address: String) {

@@ -120,17 +120,24 @@ fun HomeView(navController: NavHostController, viewModel: TaskViewModel, setting
         }
     }
 
+    // The dialog closes itself; the state changes only in its callbacks. Writing the
+    // state here during composition was the bug in #25.
     if (uiState.showDatePicker) {
-        DatePicker { selectedDate ->
-            viewModel.onTaskDeadlineChanged(selectedDate)
+        DatePicker(
+            onDateSelected = { selectedDate ->
+                viewModel.setShowDatePicker(false)
+                viewModel.onTaskDeadlineChanged(selectedDate)
 
-            coroutineScope.launch {
-                // The task can be gone if it was deleted while the picker was open.
-                val task = viewModel.getTaskById(uiState.currentId).first() ?: return@launch
-                viewModel.updateTask(task.copy(deadline = selectedDate))
-            }
-        }
-        viewModel.setShowDatePicker(false)
+                coroutineScope.launch {
+                    // The task can be gone if it was deleted while the picker was open.
+                    val task = viewModel.getTaskById(uiState.currentId).first() ?: return@launch
+                    viewModel.updateTask(task.copy(deadline = selectedDate))
+                }
+            },
+            // A cancelled picker leaves the task unchanged, and the swipe row has already
+            // sprung back, so only the dialog state needs to close.
+            onDismiss = { viewModel.setShowDatePicker(false) },
+        )
     }
 
     // AddTaskView owns its own ModalBottomSheet and its own close animation.
