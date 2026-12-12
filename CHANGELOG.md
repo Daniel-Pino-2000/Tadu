@@ -53,6 +53,11 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The deadline picker belongs to the composition now. It closes in the composition's
+  cleanup instead of being created in the composable body, so a rotation or a hidden
+  screen no longer leaks a second dialog. Cancelling it leaves the task unchanged, and
+  the "picker is open" flag changes only in the confirm and cancel callbacks, never
+  during composition.
 - A sign-in no longer stops on a failed profile read. Firebase Auth already accepted the
   password, so the app now falls back to the account in the session and reaches the task
   list; the name is filled in on the next start when the profile reads.

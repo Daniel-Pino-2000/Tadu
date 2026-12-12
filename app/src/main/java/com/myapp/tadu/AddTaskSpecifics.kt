@@ -1,6 +1,5 @@
 package com.myapp.tadu
 
-import android.app.DatePickerDialog
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
@@ -49,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.myapp.tadu.data.Deadline
 import java.time.LocalDate
-import java.util.Calendar
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
@@ -174,36 +173,17 @@ fun DeadlinePickerButton(
     isHistoryMode: Boolean,
     onDateSelected: (String) -> Unit
 ) {
-    val context = LocalContext.current
-    val calendar = Calendar.getInstance()
+    // Saved, so a rotation while the picker is open brings it back instead of losing it.
+    var showDialog by rememberSaveable { mutableStateOf(false) }
 
-    val year = calendar.get(Calendar.YEAR)
-    val month = calendar.get(Calendar.MONTH)
-    val day = calendar.get(Calendar.DAY_OF_MONTH)
-
-    var showDialog by remember { mutableStateOf(false) }
-
-    // Launch DatePickerDialog only once when showDialog is true
-    LaunchedEffect(showDialog) {
-        if (showDialog) {
-            DatePickerDialog(
-                context,
-                { _, selectedYear, selectedMonth, selectedDay ->
-                    val selectedLocalDate = LocalDate.of(selectedYear, selectedMonth + 1, selectedDay)
-                    onDateSelected(Deadline.from(selectedLocalDate))
-                },
-                year, month, day
-            ).apply {
-                setOnCancelListener {
-                    showDialog = false
-                }
-                setOnDismissListener {
-                    showDialog = false
-                }
-            }.show()
-
-            showDialog = false
-        }
+    if (showDialog) {
+        DatePicker(
+            onDateSelected = { selectedDate ->
+                showDialog = false
+                onDateSelected(selectedDate)
+            },
+            onDismiss = { showDialog = false },
+        )
     }
 
     // Use OutlinedButton to match OutlinedTextField appearance
