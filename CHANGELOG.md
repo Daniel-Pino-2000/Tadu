@@ -29,6 +29,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The selected bottom tab is screen state, saved across rotation, and `TaskViewModel` no
+  longer keeps navigation state. The tab bar and the top bar read the same value.
 - `AuthViewModel` exposes every value as a `StateFlow`, and the settings header reads the
   account email from state, so it updates when the account changes.
 - `Graph` owns the user repository and one reminder scheduler, and the ViewModels receive

@@ -12,7 +12,6 @@ import com.myapp.tadu.Graph
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.UiState
-import com.myapp.tadu.navigation.Screen
 import com.myapp.tadu.notifications.ReminderScheduler
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -39,30 +38,8 @@ class TaskViewModel(
     var taskReminderTime: Long? by mutableStateOf(0L)
     var taskReminderText: String? by mutableStateOf("")
 
-    @RequiresApi(Build.VERSION_CODES.O)
-    private val _currentScreen = MutableStateFlow<Screen>(Screen.BottomScreen.Today)
-    val currentScreen: StateFlow<Screen>
-        @RequiresApi(Build.VERSION_CODES.O)
-    get() = _currentScreen
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    private val _currentRoute = MutableStateFlow<String>(Screen.BottomScreen.Today.route)
-    val currentRoute: StateFlow<String>
-        @RequiresApi(Build.VERSION_CODES.O)
-    get() = _currentRoute
-
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    fun setCurrentScreen(screen: Screen) {
-        _currentScreen.value = screen
-    }
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    fun setCurrentRoute(route: String) {
-        _currentRoute.value = route
-    }
 
     fun onTaskTitleChanged(newString: String) {
         taskTitleState = newString
