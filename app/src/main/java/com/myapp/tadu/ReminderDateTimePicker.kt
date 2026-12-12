@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,7 +74,7 @@ fun ReminderDateTimePicker(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Set Reminder",
+                    text = stringResource(R.string.reminder_set_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (reminderDateTime.isSet)
@@ -90,7 +91,7 @@ fun ReminderDateTimePicker(
                         }
                     ) {
                         Text(
-                            text = "Clear",
+                            text = stringResource(R.string.reminder_clear),
                             color = LocalDynamicColors.current.niceColor,
                             fontSize = 14.sp
                         )
@@ -152,7 +153,7 @@ fun ReminderDateTimePicker(
                 ) {
                     Icon(
                         imageVector = Icons.Default.CalendarToday,
-                        contentDescription = "Date",
+                        contentDescription = stringResource(R.string.reminder_date_label),
                         tint = if (reminderDateTime.date.isNotEmpty())
                             LocalDynamicColors.current.niceColor
                         else Color.Gray,
@@ -164,7 +165,7 @@ fun ReminderDateTimePicker(
                     Text(
                         text = if (reminderDateTime.date.isNotEmpty())
                             reminderDateTime.date
-                        else "Select Date",
+                        else stringResource(R.string.reminder_select_date),
                         fontSize = 15.sp,
                         color = if (reminderDateTime.date.isNotEmpty())
                             LocalDynamicColors.current.niceColor
@@ -225,7 +226,7 @@ fun ReminderDateTimePicker(
                 ) {
                     Icon(
                         imageVector = Icons.Default.AccessTime,
-                        contentDescription = "Time",
+                        contentDescription = stringResource(R.string.reminder_time_label),
                         tint = if (reminderDateTime.time.isNotEmpty())
                             LocalDynamicColors.current.niceColor
                         else Color.Gray,
@@ -237,7 +238,7 @@ fun ReminderDateTimePicker(
                     Text(
                         text = if (reminderDateTime.time.isNotEmpty())
                             reminderDateTime.time
-                        else "Select Time",
+                        else stringResource(R.string.reminder_select_time),
                         fontSize = 15.sp,
                         color = if (reminderDateTime.time.isNotEmpty())
                             LocalDynamicColors.current.niceColor
@@ -273,7 +274,11 @@ fun ReminderDateTimePicker(
                         Spacer(modifier = Modifier.width(8.dp))
 
                         Text(
-                            text = "Reminder set for ${reminderDateTime.date} at ${reminderDateTime.time}",
+                            text = stringResource(
+                                R.string.reminder_set_for,
+                                reminderDateTime.date,
+                                reminderDateTime.time
+                            ),
                             fontSize = 13.sp,
                             color = LocalDynamicColors.current.niceColor,
                             fontWeight = FontWeight.Medium
@@ -287,7 +292,7 @@ fun ReminderDateTimePicker(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Select both date and time to set reminder",
+                    text = stringResource(R.string.reminder_select_both),
                     fontSize = 12.sp,
                     color = Color.Gray,
                     modifier = Modifier.fillMaxWidth()

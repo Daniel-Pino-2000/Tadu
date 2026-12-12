@@ -14,7 +14,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -22,6 +24,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.firebase.FirebaseNetworkException
+import com.myapp.tadu.R
 import com.myapp.tadu.view_model.AuthViewModel
 import java.io.IOException
 import java.net.UnknownHostException
@@ -43,6 +46,7 @@ fun SignUpScreen(
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     // Observe authentication result
     val result by authViewModel.authResult.collectAsStateWithLifecycle()
@@ -65,13 +69,13 @@ fun SignUpScreen(
                 is com.myapp.tadu.data.remote.Result.Error -> {
                     isLoading = false
                     errorMessage = when (res.exception) {
-                        is UnknownHostException -> "No internet connection. Please check your network."
-                        is FirebaseNetworkException -> "No internet connection. Please check your network."
-                        is IOException -> "Network error. Please check your internet connection."
-                        else -> "Sign up failed. Please try again."
+                        is UnknownHostException -> context.getString(R.string.auth_error_offline)
+                        is FirebaseNetworkException -> context.getString(R.string.auth_error_offline)
+                        is IOException -> context.getString(R.string.auth_error_network)
+                        else -> context.getString(R.string.auth_error_sign_up)
                     }
                     snackbarHostState.showSnackbar(
-                        message = errorMessage ?: "Sign up failed",
+                        message = errorMessage ?: context.getString(R.string.auth_sign_up_failed),
                         duration = SnackbarDuration.Short
                     )
                 }
@@ -94,14 +98,14 @@ fun SignUpScreen(
         ) {
             // Header Section
             Text(
-                text = "Create Account",
+                text = stringResource(R.string.auth_create_account),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = "Sign up to get started",
+                text = stringResource(R.string.auth_sign_up_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)
@@ -116,7 +120,7 @@ fun SignUpScreen(
                     firstName = it
                     errorMessage = null
                 },
-                label = { Text("First Name") },
+                label = { Text(stringResource(R.string.auth_first_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(
@@ -138,7 +142,7 @@ fun SignUpScreen(
                     lastName = it
                     errorMessage = null
                 },
-                label = { Text("Last Name") },
+                label = { Text(stringResource(R.string.auth_last_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(
@@ -160,7 +164,7 @@ fun SignUpScreen(
                     email = it
                     errorMessage = null
                 },
-                label = { Text("Email") },
+                label = { Text(stringResource(R.string.auth_email)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(
@@ -182,7 +186,7 @@ fun SignUpScreen(
                     password = it
                     errorMessage = null
                 },
-                label = { Text("Password") },
+                label = { Text(stringResource(R.string.auth_password)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = if (passwordVisible)
@@ -211,9 +215,9 @@ fun SignUpScreen(
                             else
                                 Icons.Filled.VisibilityOff,
                             contentDescription = if (passwordVisible)
-                                "Hide password"
+                                stringResource(R.string.auth_hide_password)
                             else
-                                "Show password"
+                                stringResource(R.string.auth_show_password)
                         )
                     }
                 },
@@ -259,7 +263,7 @@ fun SignUpScreen(
                     )
                 } else {
                     Text(
-                        text = "Sign Up",
+                        text = stringResource(R.string.auth_sign_up),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -274,7 +278,7 @@ fun SignUpScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Already have an account? ",
+                    text = stringResource(R.string.auth_has_account),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -286,7 +290,7 @@ fun SignUpScreen(
                     enabled = !isLoading
                 ) {
                     Text(
-                        text = "Sign In",
+                        text = stringResource(R.string.auth_sign_in),
                         fontWeight = FontWeight.SemiBold
                     )
                 }

@@ -14,7 +14,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -22,6 +24,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.firebase.FirebaseNetworkException
+import com.myapp.tadu.R
 import com.myapp.tadu.view_model.AuthViewModel
 import java.io.IOException
 import java.net.UnknownHostException
@@ -42,6 +45,7 @@ fun LoginScreen(
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     // Observe authentication result
     val result by authViewModel.authResult.collectAsStateWithLifecycle()
@@ -61,13 +65,13 @@ fun LoginScreen(
                 is com.myapp.tadu.data.remote.Result.Error -> {
                     isLoading = false
                     errorMessage = when (res.exception) {
-                        is UnknownHostException -> "No internet connection. Please check your network."
-                        is FirebaseNetworkException -> "No internet connection. Please check your network."
-                        is IOException -> "Network error. Please check your internet connection."
-                        else -> "Login failed. Please check your credentials."
+                        is UnknownHostException -> context.getString(R.string.auth_error_offline)
+                        is FirebaseNetworkException -> context.getString(R.string.auth_error_offline)
+                        is IOException -> context.getString(R.string.auth_error_network)
+                        else -> context.getString(R.string.auth_error_login)
                     }
                     snackbarHostState.showSnackbar(
-                        message = errorMessage ?: "Login failed",
+                        message = errorMessage ?: context.getString(R.string.auth_login_failed),
                         duration = SnackbarDuration.Short
                     )
                 }
@@ -82,17 +86,17 @@ fun LoginScreen(
                 is com.myapp.tadu.data.remote.Result.Success -> {
                     showForgotPasswordDialog = false
                     snackbarHostState.showSnackbar(
-                        message = "Password reset email sent! Check your inbox.",
+                        message = context.getString(R.string.auth_password_reset_sent),
                         duration = SnackbarDuration.Long
                     )
                     authViewModel.clearPasswordResetResult()
                 }
                 is com.myapp.tadu.data.remote.Result.Error -> {
                     val message = when (res.exception) {
-                        is UnknownHostException -> "No internet connection. Please check your network."
-                        is FirebaseNetworkException -> "No internet connection. Please check your network."
-                        is IOException -> "Network error. Please check your internet connection."
-                        else -> "Failed to send reset email. Please check the email address."
+                        is UnknownHostException -> context.getString(R.string.auth_error_offline)
+                        is FirebaseNetworkException -> context.getString(R.string.auth_error_offline)
+                        is IOException -> context.getString(R.string.auth_error_network)
+                        else -> context.getString(R.string.auth_error_password_reset)
                     }
                     snackbarHostState.showSnackbar(
                         message = message,
@@ -129,14 +133,14 @@ fun LoginScreen(
         ) {
             // Header Section
             Text(
-                text = "Welcome Back",
+                text = stringResource(R.string.auth_welcome_back),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = "Sign in to continue",
+                text = stringResource(R.string.auth_sign_in_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp)
@@ -151,7 +155,7 @@ fun LoginScreen(
                     email = it
                     errorMessage = null
                 },
-                label = { Text("Email") },
+                label = { Text(stringResource(R.string.auth_email)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(
@@ -174,7 +178,7 @@ fun LoginScreen(
                     password = it
                     errorMessage = null
                 },
-                label = { Text("Password") },
+                label = { Text(stringResource(R.string.auth_password)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = if (passwordVisible)
@@ -202,9 +206,9 @@ fun LoginScreen(
                             else
                                 Icons.Filled.VisibilityOff,
                             contentDescription = if (passwordVisible)
-                                "Hide password"
+                                stringResource(R.string.auth_hide_password)
                             else
-                                "Show password"
+                                stringResource(R.string.auth_show_password)
                         )
                     }
                 },
@@ -233,7 +237,7 @@ fun LoginScreen(
                 enabled = !isLoading
             ) {
                 Text(
-                    text = "Forgot Password?",
+                    text = stringResource(R.string.auth_forgot_password),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -262,7 +266,7 @@ fun LoginScreen(
                     )
                 } else {
                     Text(
-                        text = "Login",
+                        text = stringResource(R.string.auth_login),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -277,7 +281,7 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Don't have an account? ",
+                    text = stringResource(R.string.auth_no_account),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -289,7 +293,7 @@ fun LoginScreen(
                     enabled = !isLoading
                 ) {
                     Text(
-                        text = "Sign Up",
+                        text = stringResource(R.string.auth_sign_up),
                         fontWeight = FontWeight.SemiBold
                     )
                 }

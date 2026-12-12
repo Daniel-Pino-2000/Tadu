@@ -29,6 +29,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The auth, settings, and reminder screens read their text from `strings.xml`, so the
+  copy can be translated and changed in one place.
 - The battery prompt is shown once, after a future reminder exists. It explains battery
   optimization instead of notifications and opens the battery settings screen, so the app
   no longer asks for a direct exemption that Google Play restricts.

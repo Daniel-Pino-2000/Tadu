@@ -7,11 +7,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.myapp.tadu.R
 
 @Composable
 fun ForgotPasswordDialog(
@@ -21,6 +23,7 @@ fun ForgotPasswordDialog(
     var email by remember { mutableStateOf("") }
     var emailError by remember { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
+    val invalidEmailMessage = stringResource(R.string.auth_error_invalid_email)
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -35,7 +38,7 @@ fun ForgotPasswordDialog(
                     .padding(24.dp)
             ) {
                 Text(
-                    text = "Reset Password",
+                    text = stringResource(R.string.auth_password_reset_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -44,7 +47,7 @@ fun ForgotPasswordDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Enter your email address and we'll send you a link to reset your password.",
+                    text = stringResource(R.string.auth_password_reset_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -57,7 +60,7 @@ fun ForgotPasswordDialog(
                         email = it
                         emailError = null
                     },
-                    label = { Text("Email") },
+                    label = { Text(stringResource(R.string.auth_email)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(
@@ -70,7 +73,7 @@ fun ForgotPasswordDialog(
                             if (email.isNotBlank() && isValidEmail(email)) {
                                 onSendResetEmail(email)
                             } else {
-                                emailError = "Please enter a valid email address"
+                                emailError = invalidEmailMessage
                             }
                         }
                     ),
@@ -93,7 +96,7 @@ fun ForgotPasswordDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
@@ -104,12 +107,12 @@ fun ForgotPasswordDialog(
                             if (email.isNotBlank() && isValidEmail(email)) {
                                 onSendResetEmail(email)
                             } else {
-                                emailError = "Please enter a valid email address"
+                                emailError = invalidEmailMessage
                             }
                         },
                         enabled = email.isNotBlank()
                     ) {
-                        Text("Send Reset Link")
+                        Text(stringResource(R.string.auth_send_reset_link))
                     }
                 }
             }
