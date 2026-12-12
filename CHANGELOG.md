@@ -29,6 +29,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Screen state is collected only while the screen is visible, and the activity keeps one
+  `SettingsViewModel` across configuration changes, so a rotation no longer recreates it.
 - Enabled core library desugaring so `java.time` works on API 24 and 25.
 - `TaskCloudService` is now an interface. `FirestoreTaskCloudService` catches cloud
   failures and returns `Result.Error` instead of throwing.

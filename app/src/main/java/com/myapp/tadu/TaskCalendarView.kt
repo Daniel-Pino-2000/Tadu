@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -52,7 +53,7 @@ fun TaskCalendarView(
     var currentYearMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     val today = LocalDate.now()
-    val tasks by viewModel.getPendingTasks.collectAsState(initial = listOf())
+    val tasks by viewModel.getPendingTasks.collectAsStateWithLifecycle(initialValue = listOf())
 
     // Group tasks by their ISO local date, so the key does not depend on the locale.
     val tasksByDate = remember(tasks, currentYearMonth) {

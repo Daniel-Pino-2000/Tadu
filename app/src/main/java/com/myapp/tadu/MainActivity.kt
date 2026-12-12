@@ -44,6 +44,7 @@ import com.myapp.tadu.ui.theme.MyToDoAppTheme
 import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.settings.createSettingsRepository
 import com.myapp.tadu.settings.SettingsViewModel
+import com.myapp.tadu.settings.SettingsViewModelFactory
 import com.myapp.tadu.view_model.SyncState
 import com.myapp.tadu.view_model.SyncViewModel
 import com.myapp.tadu.view_model.SyncViewModelFactory
@@ -66,14 +67,16 @@ class MainActivity : ComponentActivity() {
         pendingTaskId.value = intent.taskIdOrNull()
 
         setContent {
-            // Create settings repository and view model
-            val settingsRepository = remember {
-                this@MainActivity.createSettingsRepository()
-            }
-            val settingsViewModel = remember { SettingsViewModel(settingsRepository) }
+            // The activity keeps one SettingsViewModel across configuration changes, so a
+            // rotation no longer recreates it and briefly loses the loaded settings.
+            val settingsViewModel: SettingsViewModel = viewModel(
+                factory = remember {
+                    SettingsViewModelFactory(applicationContext.createSettingsRepository())
+                }
+            )
 
             // Collect the combined settings state
-            val settingsState by settingsViewModel.settingsState.collectAsState()
+            val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
             val openTaskId by pendingTaskId.collectAsStateWithLifecycle()
 
             // Simplified loading state - single state controls everything
@@ -181,7 +184,7 @@ class MainActivity : ComponentActivity() {
         onOpenTaskHandled: () -> Unit,
     ) {
         val navController = rememberNavController()
-        val settingsState by settingsViewModel.settingsState.collectAsState()
+        val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
 
         val syncViewModel: SyncViewModel = viewModel(
             factory = SyncViewModelFactory(Graph.taskRepository)
@@ -281,6 +284,7 @@ class MainActivity : ComponentActivity() {
                 Navigation(
                     navController = navController,
                     isLoggedIn = isLoggedIn,
+                    settingsViewModel = settingsViewModel,
                     openTaskId = if (isLoggedIn) openTaskId else null,
                     onOpenTaskHandled = onOpenTaskHandled,
                 )

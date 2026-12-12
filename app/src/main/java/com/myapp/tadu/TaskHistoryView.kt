@@ -20,7 +20,7 @@ import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,16 +49,16 @@ import kotlin.collections.forEach
 @Composable
 fun TaskHistoryView(viewModel: TaskViewModel, settingsViewModel: SettingsViewModel, navController: NavHostController) {
 
-    val taskList = viewModel.getFinishedTasks.collectAsState(initial = listOf())
+    val taskList = viewModel.getFinishedTasks.collectAsStateWithLifecycle(initialValue = listOf())
     val tasks = taskList.value
 
     val currentRoute = navController.currentBackStackEntry?.destination?.route
 
     // Observe UI state for keyboard management
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val selectedTaskId = uiState.currentId
-    val selectedTask by viewModel.getTaskById(selectedTaskId).collectAsState(initial = null)
+    val selectedTask by viewModel.getTaskById(selectedTaskId).collectAsStateWithLifecycle(initialValue = null)
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 

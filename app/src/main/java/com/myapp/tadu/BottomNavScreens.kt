@@ -52,7 +52,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -140,11 +140,11 @@ fun BottomNavScreens(
         listState.scrollToItem(0)
     }
 
-    val taskList = viewModel.getPendingTasks.collectAsState(initial = listOf())
+    val taskList = viewModel.getPendingTasks.collectAsStateWithLifecycle(initialValue = listOf())
     val tasks = taskList.value
 
     // Observe UI state for keyboard management
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Handle keyboard management with smoother transitions
     LaunchedEffect(uiState.showBottomSheet, uiState.taskBeingEdited) {
@@ -743,7 +743,7 @@ private fun TaskList(
     val coroutineScope = rememberCoroutineScope()
 
     // Get the total number of tasks to determine if any exist
-    val taskList = viewModel.getPendingTasks.collectAsState(initial = listOf())
+    val taskList = viewModel.getPendingTasks.collectAsStateWithLifecycle(initialValue = listOf())
     val totalTasks = taskList.value
 
     LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
