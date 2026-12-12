@@ -14,7 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -152,7 +152,7 @@ fun AddTaskView(
 
     // Initialize form fields based on whether we're editing an existing task or creating a new one.
     // The row is null when the task was deleted while the sheet was open.
-    val task by viewModel.getTaskById(id).collectAsState(initial = null)
+    val task by viewModel.getTaskById(id).collectAsStateWithLifecycle(initialValue = null)
 
     LaunchedEffect(id, task) {
         val existing = task

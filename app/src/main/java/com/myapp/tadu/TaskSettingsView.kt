@@ -51,8 +51,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.myapp.tadu.data.DeleteAccountError
 import com.myapp.tadu.ui.theme.LocalDynamicColors
@@ -70,16 +70,16 @@ private fun checkNotificationPermission(context: Context): Boolean {
 @Composable
 fun SettingsScreen(
     navController: NavHostController,
-    viewModel: SettingsViewModel = viewModel(),
-    authViewModel: AuthViewModel = viewModel()
+    viewModel: SettingsViewModel,
+    authViewModel: AuthViewModel,
 ) {
     val context = LocalContext.current
     val dynamicColors = LocalDynamicColors.current
 
     // Collect states from ViewModel
-    val currentThemeMode by viewModel.themeMode.collectAsState()
-    val accentColorIndex by viewModel.accentColorIndex.collectAsState()
-    val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
+    val currentThemeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val accentColorIndex by viewModel.accentColorIndex.collectAsStateWithLifecycle()
+    val notificationsEnabled by viewModel.notificationsEnabled.collectAsStateWithLifecycle()
 
     // Logout states
     val logoutLoading by authViewModel.logoutLoading.observeAsState(false)

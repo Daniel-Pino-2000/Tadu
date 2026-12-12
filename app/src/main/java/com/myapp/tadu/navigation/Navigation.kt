@@ -7,7 +7,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,7 +25,6 @@ import com.myapp.tadu.TaskCalendarView
 import com.myapp.tadu.TaskHistoryView
 import com.myapp.tadu.TaskRemindersScreen
 import com.myapp.tadu.view_model.TaskViewModel
-import com.myapp.tadu.settings.createSettingsRepository
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.notifications.AndroidReminderScheduler
 import com.myapp.tadu.screens.LoginScreen
@@ -40,6 +39,7 @@ import com.myapp.tadu.view_model.TaskViewModelFactory
 fun Navigation(
     navController: NavHostController,
     isLoggedIn: Boolean,
+    settingsViewModel: SettingsViewModel,
     openTaskId: Long? = null,
     onOpenTaskHandled: () -> Unit = {},
 ) {
@@ -60,12 +60,7 @@ fun Navigation(
         )
     )
 
-    val settingsViewModel = remember {
-        val repo = context.createSettingsRepository()
-        SettingsViewModel(repo)
-    }
-
-    val uiState by taskViewModel.uiState.collectAsState()
+    val uiState by taskViewModel.uiState.collectAsStateWithLifecycle()
 
     // The task sheet lives on Home, so bring Home forward before the sheet opens. The id
     // stays pending until HomeView consumes it, which also covers a cold start on login.

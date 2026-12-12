@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.ui.theme.getCommonAccentColors
@@ -53,7 +54,7 @@ fun ReminderSection(
 ) {
     val context = LocalContext.current
 
-    val themeModeValue: ThemeMode = settingsViewModel.themeMode.collectAsState().value
+    val themeModeValue: ThemeMode = settingsViewModel.themeMode.collectAsStateWithLifecycle().value
 
     val isDarkTheme: Boolean = when (themeModeValue) {
         ThemeMode.LIGHT -> false
@@ -62,7 +63,7 @@ fun ReminderSection(
         null -> isSystemInDarkTheme() // fallback when no VM passed
     }
 
-    val accentColorIndex by settingsViewModel.accentColorIndex.collectAsState()
+    val accentColorIndex by settingsViewModel.accentColorIndex.collectAsStateWithLifecycle()
     val accentColor: Color = remember(accentColorIndex, isDarkTheme) {
         val palette = getCommonAccentColors(isDarkTheme)
         palette[accentColorIndex.coerceIn(0, palette.lastIndex)]

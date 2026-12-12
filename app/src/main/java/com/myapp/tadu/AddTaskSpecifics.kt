@@ -44,7 +44,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -458,7 +458,7 @@ fun LabelButton(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var showNewLabelDialog by remember { mutableStateOf(false) }
-    val availableLabels by viewModel.getAllLabels.collectAsState(initial = emptyList())
+    val availableLabels by viewModel.getAllLabels.collectAsStateWithLifecycle(initialValue = emptyList())
 
     // Get display text for button
     val displayText = when {
