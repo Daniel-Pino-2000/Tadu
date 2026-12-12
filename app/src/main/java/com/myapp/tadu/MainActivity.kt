@@ -1,7 +1,6 @@
 package com.myapp.tadu
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -45,6 +44,8 @@ import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.settings.SettingsViewModelFactory
 import com.myapp.tadu.view_model.AuthViewModel
 import com.myapp.tadu.view_model.AuthViewModelFactory
+import com.myapp.tadu.view_model.ReminderPromptViewModel
+import com.myapp.tadu.view_model.ReminderPromptViewModelFactory
 import com.myapp.tadu.view_model.SyncState
 import com.myapp.tadu.view_model.SyncViewModel
 import com.myapp.tadu.view_model.SyncViewModelFactory
@@ -86,6 +87,14 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             )
+
+            // The battery prompt waits for a future reminder, so a new user is not asked
+            // about battery settings before a reminder exists.
+            val reminderPromptViewModel: ReminderPromptViewModel = viewModel(
+                factory = remember { ReminderPromptViewModelFactory(Graph.taskRepository) }
+            )
+            val hasUpcomingReminder by reminderPromptViewModel.hasUpcomingReminder
+                .collectAsStateWithLifecycle()
 
             // Collect the combined settings state
             val settingsState by settingsViewModel.settingsState.collectAsStateWithLifecycle()
@@ -151,6 +160,7 @@ class MainActivity : ComponentActivity() {
                             MainContent(
                                 settingsViewModel = settingsViewModel,
                                 authViewModel = authViewModel,
+                                hasUpcomingReminder = hasUpcomingReminder,
                                 openTaskId = openTaskId,
                                 onOpenTaskHandled = { pendingTaskId.value = null },
                             )
@@ -194,6 +204,7 @@ class MainActivity : ComponentActivity() {
     private fun MainContent(
         settingsViewModel: SettingsViewModel,
         authViewModel: AuthViewModel,
+        hasUpcomingReminder: Boolean,
         openTaskId: Long?,
         onOpenTaskHandled: () -> Unit,
     ) {
@@ -255,13 +266,15 @@ class MainActivity : ComponentActivity() {
             Graph.reminderRescheduleManager.rescheduleAll()
         }
 
-        // Check battery optimization ONLY after user is logged in AND notifications are enabled
-        LaunchedEffect(isLoggedIn, settingsState.notificationsEnabled) {
-            if (isLoggedIn && settingsState.notificationsEnabled) {
-                delay(1500)
-                if (!isBatteryOptimizationDisabled()) {
-                    showBatteryOptimizationDialog = true
-                }
+        // Ask once, and only after a future reminder exists. The stored flag keeps the
+        // dialog away on later launches.
+        LaunchedEffect(isLoggedIn, hasUpcomingReminder, settingsState.batteryPromptHandled) {
+            if (!isLoggedIn || !hasUpcomingReminder || settingsState.batteryPromptHandled) {
+                return@LaunchedEffect
+            }
+            delay(1500)
+            if (!isBatteryOptimizationDisabled()) {
+                showBatteryOptimizationDialog = true
             }
         }
 
@@ -290,44 +303,33 @@ class MainActivity : ComponentActivity() {
 
             // Show battery optimization dialog when needed (only if logged in)
             if (showBatteryOptimizationDialog && isLoggedIn) {
-                PermissionExplanationDialog(
+                BatteryOptimizationDialog(
                     onConfirm = {
                         showBatteryOptimizationDialog = false
+                        settingsViewModel.markBatteryPromptHandled()
                         openBatteryOptimizationSettings()
                     },
-                    onDismiss = { showBatteryOptimizationDialog = false }
+                    onDismiss = {
+                        showBatteryOptimizationDialog = false
+                        settingsViewModel.markBatteryPromptHandled()
+                    }
                 )
             }
         }
     }
 
     /**
-     * Request battery optimization exemption - shows explanation dialog
-     */
-    fun requestBatteryOptimizationExemption() {
-        showBatteryOptimizationDialog = true
-    }
-
-    /**
-     * Open battery optimization settings
+     * Open the battery settings screen. The app does not ask for a direct exemption,
+     * which Google Play restricts to qualifying apps.
      */
     private fun openBatteryOptimizationSettings() {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
-            }
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         } catch (e: Exception) {
-            // Fallback to battery optimization settings
             try {
-                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                startActivity(intent)
+                startActivity(Intent(Settings.ACTION_SETTINGS))
             } catch (e: Exception) {
-                // Final fallback to general settings
-                val intent = Intent(Settings.ACTION_SETTINGS)
-                startActivity(intent)
+                // Settings are unavailable; nothing else to do.
             }
         }
     }
@@ -367,7 +369,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun PermissionExplanationDialog(
+fun BatteryOptimizationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -399,7 +401,7 @@ fun PermissionExplanationDialog(
 
                 // Title
                 Text(
-                    text = "Enable Reminders",
+                    text = stringResource(R.string.battery_optimization_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -409,11 +411,7 @@ fun PermissionExplanationDialog(
 
                 // Description
                 Text(
-                    text = "To receive task reminders, please allow notifications in your device settings.\n\n" +
-                            "This helps you:\n" +
-                            "• Never miss important tasks\n" +
-                            "• Stay organized and productive\n" +
-                            "• Get reminded at the perfect time",
+                    text = stringResource(R.string.battery_optimization_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Start,
@@ -432,7 +430,7 @@ fun PermissionExplanationDialog(
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     ) {
-                        Text("Not Now")
+                        Text(stringResource(R.string.action_not_now))
                     }
 
                     Button(
@@ -442,7 +440,7 @@ fun PermissionExplanationDialog(
                             containerColor = MaterialTheme.colorScheme.primary
                         )
                     ) {
-                        Text("Continue")
+                        Text(stringResource(R.string.battery_optimization_open_settings))
                     }
                 }
             }

@@ -29,6 +29,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The battery prompt is shown once, after a future reminder exists. It explains battery
+  optimization instead of notifications and opens the battery settings screen, so the app
+  no longer asks for a direct exemption that Google Play restricts.
 - System bar colours have one owner. The deprecated `statusBarColor` and
   `navigationBarColor` writes are gone, and `enableEdgeToEdge` plus the icon appearance
   flags handle the bars.
