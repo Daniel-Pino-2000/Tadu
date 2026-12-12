@@ -23,14 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.Divider
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
-import androidx.compose.material.OutlinedButton
-import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
@@ -39,9 +31,17 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Launch
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -194,7 +194,7 @@ fun DeadlinePickerButton(
         enabled = !isHistoryMode,
         modifier = Modifier.height(62.dp).padding(top = 7.dp).focusable(false),
         colors = ButtonDefaults.outlinedButtonColors(
-            backgroundColor = Color.Transparent,
+            containerColor = Color.Transparent,
             contentColor = LocalDynamicColors.current.niceColor,
             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         )
@@ -268,7 +268,7 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
                 .focusable(false)
                 .padding(top = 7.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                backgroundColor = Color.Transparent,
+                containerColor = Color.Transparent,
                 contentColor = LocalDynamicColors.current.niceColor,
                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             )
@@ -284,53 +284,61 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
             offset = DpOffset(x = 0.dp, y = (-160).dp),
             modifier = Modifier.background(MaterialTheme.colorScheme.surface)
         ) {
-            DropdownMenuItem(onClick = {
-                expanded = false
-                viewModel.onTaskPriorityChanged("1")
-            }) {
-                Icon(Icons.Default.Flag, contentDescription = null, tint = red)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    "Priority 1",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "Priority 1",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                leadingIcon = { Icon(Icons.Default.Flag, contentDescription = null, tint = red) },
+                onClick = {
+                    expanded = false
+                    viewModel.onTaskPriorityChanged("1")
+                }
+            )
 
-            DropdownMenuItem(onClick = {
-                expanded = false
-                viewModel.onTaskPriorityChanged("2")
-            }) {
-                Icon(Icons.Default.Flag, contentDescription = null, tint = orange)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    "Priority 2",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "Priority 2",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                leadingIcon = { Icon(Icons.Default.Flag, contentDescription = null, tint = orange) },
+                onClick = {
+                    expanded = false
+                    viewModel.onTaskPriorityChanged("2")
+                }
+            )
 
-            DropdownMenuItem(onClick = {
-                expanded = false
-                viewModel.onTaskPriorityChanged("3")
-            }) {
-                Icon(Icons.Default.Flag, contentDescription = null, tint = blue)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    "Priority 3",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "Priority 3",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                leadingIcon = { Icon(Icons.Default.Flag, contentDescription = null, tint = blue) },
+                onClick = {
+                    expanded = false
+                    viewModel.onTaskPriorityChanged("3")
+                }
+            )
 
-            DropdownMenuItem(onClick = {
-                expanded = false
-                viewModel.onTaskPriorityChanged("4")
-            }) {
-                Icon(Icons.Default.Flag, contentDescription = null, tint = gray)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    "Priority 4",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "Priority 4",
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                leadingIcon = { Icon(Icons.Default.Flag, contentDescription = null, tint = gray) },
+                onClick = {
+                    expanded = false
+                    viewModel.onTaskPriorityChanged("4")
+                }
+            )
         }
     }
 }
@@ -482,7 +490,7 @@ fun LabelButton(
                 .focusable(false)
                 .padding(top = 7.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                backgroundColor = Color.Transparent,
+                containerColor = Color.Transparent,
                 contentColor = LocalDynamicColors.current.niceColor,
                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             )
@@ -531,48 +539,52 @@ fun LabelButton(
                 availableLabels.forEach { label ->
                     if (label.isNotEmpty()) {
                         DropdownMenuItem(
+                            text = {
+                                Text(
+                                    label,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Label,
+                                    contentDescription = null,
+                                    tint = LocalDynamicColors.current.niceColor,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
                             onClick = {
                                 viewModel.onTaskLabelsChanged(label)
                                 expanded = false
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Label,
-                                contentDescription = null,
-                                tint = LocalDynamicColors.current.niceColor,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                label,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        )
                     }
                 }
-                Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
             }
 
             // Add new label option
             DropdownMenuItem(
+                text = {
+                    Text(
+                        "Create new label",
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = LocalDynamicColors.current.niceColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
                 onClick = {
                     expanded = false
                     showNewLabelDialog = true
                 }
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    tint = LocalDynamicColors.current.niceColor,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    "Create new label",
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            )
         }
     }
 

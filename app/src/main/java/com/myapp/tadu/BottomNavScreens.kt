@@ -33,23 +33,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.DismissDirection
-import androidx.compose.material.DismissValue
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.FractionalThreshold
-import androidx.compose.material.SwipeToDismiss
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.rememberDismissState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -103,7 +101,7 @@ import com.myapp.tadu.view_model.TaskViewModel
 import kotlinx.coroutines.CoroutineScope
 
 
-@OptIn(ExperimentalMaterialApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun BottomNavScreens(
@@ -897,7 +895,7 @@ private fun TaskList(
                                     coroutineScope = coroutineScope,
                                     keyboardController = keyboardController,
                                     focusManager = focusManager,
-                                    modifier = Modifier.animateItemPlacement() // Simple animation!
+                                    modifier = Modifier.animateItem() // Simple animation!
                                 )
                             }
 
@@ -935,7 +933,7 @@ private fun TaskList(
                             coroutineScope = coroutineScope,
                             keyboardController = keyboardController,
                             focusManager = focusManager,
-                            modifier = Modifier.animateItemPlacement() // Simple animation!
+                            modifier = Modifier.animateItem() // Simple animation!
                         )
                     }
 
@@ -950,7 +948,7 @@ private fun TaskList(
 
 // Update SwipeableTaskItem to accept modifier
 @RequiresApi(Build.VERSION_CODES.O)
-@OptIn(ExperimentalMaterialApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeableTaskItem(
     task: Task,
@@ -967,10 +965,10 @@ private fun SwipeableTaskItem(
 
     val hapticFeedback = LocalHapticFeedback.current
 
-    val dismissState = rememberDismissState(
-        confirmStateChange = { dismissValue ->
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { dismissValue ->
             when (dismissValue) {
-                DismissValue.DismissedToEnd -> {
+                SwipeToDismissBoxValue.StartToEnd -> {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                     viewModel.setTaskToUpdate(task)
                     viewModel.setShowDatePicker(true)
@@ -978,7 +976,7 @@ private fun SwipeableTaskItem(
                     shouldResetDismissState = true
                     false
                 }
-                DismissValue.DismissedToStart -> {
+                SwipeToDismissBoxValue.EndToStart -> {
                     coroutineScope.launch {
                         undoToastManager.showTaskDeletedToast(
                             taskName = task.title,
@@ -1006,13 +1004,11 @@ private fun SwipeableTaskItem(
     }
 
     Box(modifier = modifier.padding(vertical = 4.dp)) {
-        SwipeToDismiss(
+        SwipeToDismissBox(
             state = dismissState,
-            directions = setOf(DismissDirection.StartToEnd, DismissDirection.EndToStart),
-            dismissThresholds = { FractionalThreshold(0.6f) },
-            background = {
+            backgroundContent = {
                 val direction = dismissState.dismissDirection
-                val progress = dismissState.progress.fraction
+                val progress = dismissState.progress
                 val density = LocalDensity.current
 
                 val shouldShowBackground = direction != null && progress > 0.2f
@@ -1020,9 +1016,9 @@ private fun SwipeableTaskItem(
                 val color by animateColorAsState(
                     targetValue = if (shouldShowBackground) {
                         when (direction) {
-                            DismissDirection.StartToEnd -> colorResource(id = R.color.orange)
-                            DismissDirection.EndToStart -> Color.Red
-                            null -> Color.Transparent
+                            SwipeToDismissBoxValue.StartToEnd -> colorResource(id = R.color.orange)
+                            SwipeToDismissBoxValue.EndToStart -> Color.Red
+                            else -> Color.Transparent
                         }
                     } else Color.Transparent,
                     animationSpec = tween(150),
@@ -1030,9 +1026,9 @@ private fun SwipeableTaskItem(
                 )
 
                 val alignment = when (direction) {
-                    DismissDirection.StartToEnd -> Alignment.CenterStart
-                    DismissDirection.EndToStart -> Alignment.CenterEnd
-                    null -> Alignment.Center
+                    SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+                    SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
+                    else -> Alignment.Center
                 }
 
                 val iconScale by animateFloatAsState(
@@ -1062,9 +1058,9 @@ private fun SwipeableTaskItem(
                 val iconRotation by animateFloatAsState(
                     targetValue = if (shouldShowBackground) {
                         when (direction) {
-                            DismissDirection.StartToEnd -> progress * 12f
-                            DismissDirection.EndToStart -> -progress * 15f
-                            null -> 0f
+                            SwipeToDismissBoxValue.StartToEnd -> progress * 12f
+                            SwipeToDismissBoxValue.EndToStart -> -progress * 15f
+                            else -> 0f
                         }
                     } else 0f,
                     animationSpec = tween(durationMillis = 100, easing = LinearOutSlowInEasing),
@@ -1093,7 +1089,7 @@ private fun SwipeableTaskItem(
                     ) {
                         if (shouldShowBackground && iconScale > 0f) {
                             when (direction) {
-                                DismissDirection.StartToEnd -> {
+                                SwipeToDismissBoxValue.StartToEnd -> {
                                     Box(contentAlignment = Alignment.Center) {
                                         Box(
                                             modifier = Modifier
@@ -1115,7 +1111,7 @@ private fun SwipeableTaskItem(
                                         )
                                     }
                                 }
-                                DismissDirection.EndToStart -> {
+                                SwipeToDismissBoxValue.EndToStart -> {
                                     Box(contentAlignment = Alignment.Center) {
                                         Box(
                                             modifier = Modifier
@@ -1137,13 +1133,13 @@ private fun SwipeableTaskItem(
                                         )
                                     }
                                 }
-                                null -> {}
+                                else -> {}
                             }
                         }
                     }
                 }
             },
-            dismissContent = {
+            content = {
                 Box(modifier = Modifier.onSizeChanged { size ->
                     cardHeightPx = size.height
                 }) {

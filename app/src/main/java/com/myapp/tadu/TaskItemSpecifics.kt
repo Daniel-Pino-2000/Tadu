@@ -23,13 +23,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Card
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,7 +65,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.myapp.tadu.view_model.TaskViewModel
 
-@OptIn(ExperimentalMaterialApi::class)
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun TaskItem(task: Task, viewModel: TaskViewModel, currentRoute: String, undoToastManager: UndoToastManager, onClick: () -> Unit) {
@@ -79,9 +78,11 @@ fun TaskItem(task: Task, viewModel: TaskViewModel, currentRoute: String, undoToa
             .fillMaxWidth()
             .padding(start = 15.dp, end = 15.dp), // Original padding
         onClick = { onClick() },
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainer, // Visible card in dark mode
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer // Visible card in dark mode
+        ),
         shape = RoundedCornerShape(15.dp), // Original radius
-        elevation = elevationValue
+        elevation = CardDefaults.cardElevation(defaultElevation = elevationValue)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Row(

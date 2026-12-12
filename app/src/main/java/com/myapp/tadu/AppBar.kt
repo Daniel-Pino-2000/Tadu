@@ -3,19 +3,21 @@ package com.myapp.tadu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.myapp.tadu.navigation.Screen
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppBarView(
     title: String,
@@ -40,14 +43,15 @@ fun AppBarView(
         title = {
             Text(
                 text = title,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.h6, // Larger and bolder by default
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(start = 8.dp)
             )
 
         },
-        elevation = 0.dp,
-        backgroundColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background
+        ),
         actions = {
             IconButton(
                 onClick = { expanded = true },
@@ -56,7 +60,7 @@ fun AppBarView(
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.action_more_options),
-                    tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface // adapts to light/dark theme
+                    tint = MaterialTheme.colorScheme.onSurface // adapts to light/dark theme
                 )
             }
             DropDownActionMenu(expanded = expanded, navController, onDismissRequest = { expanded = false })
@@ -72,45 +76,68 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.background)
+        Modifier.background(MaterialTheme.colorScheme.background)
         // offset = DpOffset(x = 0.dp, y = 0.dp)
     ) {
-        DropdownMenuItem(onClick = {
-            onDismissRequest()
-            navController.navigate(Screen.History.route)
-        }) {
-            Icon(Icons.Outlined.History, contentDescription = null, tint = colorResource(id = R.color.dropMenuIcon_gray))
-            Spacer(Modifier.padding(end = 5.dp))
-            Text("Task History")
-        }
-
-        DropdownMenuItem(onClick = {
-            onDismissRequest()
-            navController.navigate(Screen.Calendar.route)
-        }) {
-            Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = colorResource(id = R.color.dropMenuIcon_gray))
-            Spacer(Modifier.padding(end = 5.dp))
-            Text("Calendar View")
-        }
-
-        DropdownMenuItem(onClick = {
-            onDismissRequest()
-            navController.navigate(Screen.Reminders.route)
-        }) {
-            Icon(Icons.Outlined.NotificationsActive, contentDescription = null, tint = colorResource(id = R.color.dropMenuIcon_gray))
-            Spacer(Modifier.padding(end = 5.dp))
-            Text("Reminders")
-        }
+        DropdownMenuItem(
+            text = { Text("Task History") },
+            leadingIcon = {
+                Icon(
+                    Icons.Outlined.History,
+                    contentDescription = null,
+                    tint = colorResource(id = R.color.dropMenuIcon_gray)
+                )
+            },
+            onClick = {
+                onDismissRequest()
+                navController.navigate(Screen.History.route)
+            }
+        )
 
         DropdownMenuItem(
+            text = { Text("Calendar View") },
+            leadingIcon = {
+                Icon(
+                    Icons.Outlined.CalendarMonth,
+                    contentDescription = null,
+                    tint = colorResource(id = R.color.dropMenuIcon_gray)
+                )
+            },
+            onClick = {
+                onDismissRequest()
+                navController.navigate(Screen.Calendar.route)
+            }
+        )
+
+        DropdownMenuItem(
+            text = { Text("Reminders") },
+            leadingIcon = {
+                Icon(
+                    Icons.Outlined.NotificationsActive,
+                    contentDescription = null,
+                    tint = colorResource(id = R.color.dropMenuIcon_gray)
+                )
+            },
+            onClick = {
+                onDismissRequest()
+                navController.navigate(Screen.Reminders.route)
+            }
+        )
+
+        DropdownMenuItem(
+            text = { Text("Settings") },
+            leadingIcon = {
+                Icon(
+                    Icons.Outlined.Settings,
+                    contentDescription = null,
+                    tint = colorResource(R.color.dropMenuIcon_gray)
+                )
+            },
             onClick = {
                 onDismissRequest()
                 navController.navigate(Screen.Settings.route)
-            }) {
-            Icon(Icons.Outlined.Settings, contentDescription = null, tint = colorResource(R.color.dropMenuIcon_gray))
-            Spacer(Modifier.padding(end = 5.dp))
-            Text("Settings")
-        }
+            }
+        )
 
     }
 }
