@@ -53,6 +53,10 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Reminder notifications use a dedicated monochrome status-bar icon instead of the
+  launcher icon, take the notification id and tap request code from the task, and open
+  the related task when tapped. A tap no longer restarts the app or loses the screen the
+  user was on, and two reminders cannot overwrite each other.
 - The deadline picker belongs to the composition now. It closes in the composition's
   cleanup instead of being created in the composable body, so a rotation or a hidden
   screen no longer leaks a second dialog. Cancelling it leaves the task unchanged, and

@@ -39,7 +39,9 @@ import com.myapp.tadu.view_model.TaskViewModelFactory
 @Composable
 fun Navigation(
     navController: NavHostController,
-    isLoggedIn: Boolean
+    isLoggedIn: Boolean,
+    openTaskId: Long? = null,
+    onOpenTaskHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -64,6 +66,16 @@ fun Navigation(
     }
 
     val uiState by taskViewModel.uiState.collectAsState()
+
+    // The task sheet lives on Home, so bring Home forward before the sheet opens. The id
+    // stays pending until HomeView consumes it, which also covers a cold start on login.
+    LaunchedEffect(openTaskId, isLoggedIn) {
+        if (!isLoggedIn || openTaskId == null) return@LaunchedEffect
+        navController.navigate(Screen.Home.route) {
+            launchSingleTop = true
+            popUpTo(Screen.Home.route)
+        }
+    }
 
     val animationDuration = 350
 
@@ -114,7 +126,13 @@ fun Navigation(
                 visible = visible,
                 enter = fadeIn(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing))
             ) {
-                HomeView(navController, taskViewModel, settingsViewModel)
+                HomeView(
+                    navController = navController,
+                    viewModel = taskViewModel,
+                    settingsViewModel = settingsViewModel,
+                    openTaskId = openTaskId,
+                    onOpenTaskHandled = onOpenTaskHandled,
+                )
             }
         }
 

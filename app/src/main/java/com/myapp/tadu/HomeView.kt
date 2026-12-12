@@ -40,7 +40,13 @@ import java.time.LocalDate
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun HomeView(navController: NavHostController, viewModel: TaskViewModel, settingsViewModel: SettingsViewModel) {
+fun HomeView(
+    navController: NavHostController,
+    viewModel: TaskViewModel,
+    settingsViewModel: SettingsViewModel,
+    openTaskId: Long? = null,
+    onOpenTaskHandled: () -> Unit = {},
+) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -50,6 +56,19 @@ fun HomeView(navController: NavHostController, viewModel: TaskViewModel, setting
     val currentRoute by viewModel.currentRoute.collectAsState()
 
     val hapticFeedback = LocalHapticFeedback.current
+
+    // Opens the task a reminder tap named. The id is consumed either way: a task that was
+    // deleted while its notification stayed on screen has nothing left to open.
+    LaunchedEffect(openTaskId) {
+        val taskId = openTaskId ?: return@LaunchedEffect
+        val taskExists = viewModel.getTaskById(taskId).first() != null
+        onOpenTaskHandled()
+        if (!taskExists) return@LaunchedEffect
+
+        viewModel.setId(taskId)
+        viewModel.setTaskBeingEdited(true)
+        viewModel.setShowBottomSheet(true)
+    }
 
     LaunchedEffect(currentRoute) {
         currentRoute?.let { route ->
