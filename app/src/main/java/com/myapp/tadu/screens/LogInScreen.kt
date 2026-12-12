@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.livedata.observeAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -44,12 +44,10 @@ fun LoginScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Observe authentication result
-    val result: com.myapp.tadu.data.remote.Result<com.myapp.tadu.data.remote.User>? by
-    authViewModel.authResult.observeAsState(initial = null)
+    val result by authViewModel.authResult.collectAsStateWithLifecycle()
 
     // Observe password reset result
-    val resetResult: com.myapp.tadu.data.remote.Result<Unit>? by
-    authViewModel.passwordResetResult.observeAsState(initial = null)
+    val resetResult by authViewModel.passwordResetResult.collectAsStateWithLifecycle()
 
     // Handle authentication result
     LaunchedEffect(result) {

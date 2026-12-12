@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,18 +81,18 @@ fun SettingsScreen(
     val notificationsEnabled by viewModel.notificationsEnabled.collectAsStateWithLifecycle()
 
     // Logout states
-    val logoutLoading by authViewModel.logoutLoading.observeAsState(false)
-    val logoutError by authViewModel.logoutError.observeAsState()
-    val loggedOut by authViewModel.loggedOut.observeAsState(false)
+    val logoutLoading by authViewModel.logoutLoading.collectAsStateWithLifecycle()
+    val logoutError by authViewModel.logoutError.collectAsStateWithLifecycle()
+    val loggedOut by authViewModel.loggedOut.collectAsStateWithLifecycle()
 
     // Delete account states
-    val accountDeleted by authViewModel.accountDeleted.observeAsState(false)
-    val deleteAccountError by authViewModel.deleteAccountError.observeAsState()
-    val deleteAccountLoading by authViewModel.deleteAccountLoading.observeAsState(false)
+    val accountDeleted by authViewModel.accountDeleted.collectAsStateWithLifecycle()
+    val deleteAccountError by authViewModel.deleteAccountError.collectAsStateWithLifecycle()
+    val deleteAccountLoading by authViewModel.deleteAccountLoading.collectAsStateWithLifecycle()
 
-    // Current user data
-    val currentUser by authViewModel.currentUser.observeAsState()
-    val userEmail = authViewModel.getCurrentUserEmail() ?: "No email"
+    // Current user data. The email is state, so the header follows an account change.
+    val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
+    val userEmail by authViewModel.email.collectAsStateWithLifecycle()
 
     // Track previous value of clearHistoryEnabled to detect actual changes
     var previousClearHistoryEnabled by remember { mutableStateOf<Boolean?>(null) }
@@ -181,7 +180,7 @@ fun SettingsScreen(
         onDispose { }
     }
 
-    // Observe accountDeleted LiveData - using DisposableEffect for immediate response
+    // React to accountDeleted immediately, before the screen draws again.
     DisposableEffect(accountDeleted) {
         if (accountDeleted) {
             // Clear the flag immediately
@@ -253,7 +252,7 @@ fun SettingsScreen(
             item {
                 UserProfileSection(
                     userName = currentUser?.let { "${it.firstName} ${it.lastName}" },
-                    userEmail = userEmail
+                    userEmail = userEmail ?: "No email"
                 )
             }
 

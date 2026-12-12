@@ -29,6 +29,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `AuthViewModel` exposes every value as a `StateFlow`, and the settings header reads the
+  account email from state, so it updates when the account changes.
 - `Graph` owns the user repository and one reminder scheduler, and the ViewModels receive
   their repositories through factories. Compose code no longer listens to Firebase Auth,
   and the duplicate `Injection` service locator is gone.
