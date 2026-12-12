@@ -11,4 +11,12 @@
     <string name="logout_signing_out">Signing out…</string>
     <string name="logout_error_not_synced">Could not upload your tasks. You are still signed in and no task was deleted. Check your connection and try again.</string>
     <string name="logout_error_sign_out_failed">Could not sign out. You are still signed in and your tasks are safe. Try again.</string>
+    <string name="delete_account_error_empty_password">Please enter your password.</string>
+    <string name="delete_account_error_not_signed_in">You are not signed in. Please sign in again.</string>
+    <string name="delete_account_error_wrong_password">Incorrect password. Your account was not deleted.</string>
+    <string name="delete_account_error_reauthentication_failed">Could not check your password. Your account was not deleted. Try again.</string>
+    <string name="delete_account_error_profile_unreadable">Could not read your profile, so nothing was deleted. Check your connection and try again.</string>
+    <string name="delete_account_error_tasks">Could not delete your tasks. Your account is still active. Try again.</string>
+    <string name="delete_account_error_profile">Could not finish the deletion. Your account is still active, so you can try again.</string>
+    <string name="delete_account_error_auth">Could not delete your account. Your profile is back, so you can still sign in and try again.</string>
 </resources>

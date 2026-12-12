@@ -54,6 +54,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavHostController
+import com.myapp.tadu.data.DeleteAccountError
 import com.myapp.tadu.ui.theme.LocalDynamicColors
 import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.notifications.canShowNotifications
@@ -201,15 +202,6 @@ fun SettingsScreen(
         }
 
         onDispose { }
-    }
-
-    // Handle delete account errors
-    LaunchedEffect(deleteAccountError) {
-        deleteAccountError?.let {
-            // Error is shown in the dialog
-            kotlinx.coroutines.delay(3000) // Show error for 3 seconds
-            authViewModel.clearDeleteAccountError()
-        }
     }
 
     Column(
@@ -473,9 +465,23 @@ fun SettingsScreen(
 
     // Delete Account Dialog with Password Confirmation
     if (showDeleteAccountDialog) {
+        // The ViewModel reports the step that stopped, so the dialog can say what is left.
+        val deleteAccountErrorMessage = when (deleteAccountError) {
+            DeleteAccountError.EMPTY_PASSWORD -> stringResource(R.string.delete_account_error_empty_password)
+            DeleteAccountError.NOT_SIGNED_IN -> stringResource(R.string.delete_account_error_not_signed_in)
+            DeleteAccountError.WRONG_PASSWORD -> stringResource(R.string.delete_account_error_wrong_password)
+            DeleteAccountError.REAUTHENTICATION_FAILED ->
+                stringResource(R.string.delete_account_error_reauthentication_failed)
+            DeleteAccountError.PROFILE_UNREADABLE -> stringResource(R.string.delete_account_error_profile_unreadable)
+            DeleteAccountError.TASKS -> stringResource(R.string.delete_account_error_tasks)
+            DeleteAccountError.PROFILE -> stringResource(R.string.delete_account_error_profile)
+            DeleteAccountError.AUTH -> stringResource(R.string.delete_account_error_auth)
+            null -> null
+        }
+
         DeleteAccountDialog(
             isLoading = deleteAccountLoading,
-            error = deleteAccountError,
+            error = deleteAccountErrorMessage,
             onConfirm = { password ->
                 authViewModel.deleteUserAccount(password)
             },
