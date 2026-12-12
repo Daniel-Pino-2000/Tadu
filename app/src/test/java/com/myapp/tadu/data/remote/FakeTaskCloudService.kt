@@ -17,7 +17,11 @@ class FakeTaskCloudService : TaskCloudService {
     /** When set, a read waits here, so a test can act while the pull is in flight. */
     var readGate: CompletableDeferred<Unit>? = null
 
+    /** When set, a write waits here, so a test can act while the write is in flight. */
+    var writeGate: CompletableDeferred<Unit>? = null
+
     override suspend fun saveTask(task: Task): Result<Unit> {
+        writeGate?.await()
         if (failWrites) return Result.Error(IllegalStateException("cloud write failed"))
         saved += task
         return Result.Success(Unit)

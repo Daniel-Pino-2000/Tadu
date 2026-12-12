@@ -72,6 +72,11 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Reminders survive a reboot, an app update, a clock change, and a time zone change.
   The app reschedules them on start and when notifications are enabled again, and
   cancels pending alarms when notifications are turned off.
+- Logging out no longer deletes a task that never reached the cloud. The logout
+  uploads every local task first, ends the session second, and clears the local rows
+  last. If an upload or the sign-out fails, the user stays signed in with their tasks,
+  the reminders come back, and the dialog explains what happened. The Logout button is
+disabled while the sequence runs, and the screen leaves only on success.
 - Logging out cancels pending reminder alarms, so a signed-out account no longer gets
   notifications.
 

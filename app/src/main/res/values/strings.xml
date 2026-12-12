@@ -8,4 +8,7 @@
     <string name="sync_failed">Could not sync with the cloud. Your local tasks are safe.</string>
     <string name="action_retry">Retry</string>
     <string name="deadline_date_missing">Pick a new date</string>
+    <string name="logout_signing_out">Signing out…</string>
+    <string name="logout_error_not_synced">Could not upload your tasks. You are still signed in and no task was deleted. Check your connection and try again.</string>
+    <string name="logout_error_sign_out_failed">Could not sign out. You are still signed in and your tasks are safe. Try again.</string>
 </resources>

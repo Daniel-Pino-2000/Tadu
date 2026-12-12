@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -58,6 +59,7 @@ import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.view_model.AuthViewModel
+import com.myapp.tadu.view_model.LogoutError
 
 // Helper function to check notification permission
 private fun checkNotificationPermission(context: Context): Boolean {
@@ -77,6 +79,11 @@ fun SettingsScreen(
     val currentThemeMode by viewModel.themeMode.collectAsState()
     val accentColorIndex by viewModel.accentColorIndex.collectAsState()
     val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
+
+    // Logout states
+    val logoutLoading by authViewModel.logoutLoading.observeAsState(false)
+    val logoutError by authViewModel.logoutError.observeAsState()
+    val loggedOut by authViewModel.loggedOut.observeAsState(false)
 
     // Delete account states
     val accountDeleted by authViewModel.accountDeleted.observeAsState(false)
@@ -153,6 +160,24 @@ fun SettingsScreen(
         updatePermissionStates()
         // Load current user data
         authViewModel.loadCurrentUser()
+    }
+
+    // The logout sequence ends here, not on the tap: the ViewModel first uploads the
+    // local tasks and only then signs out and clears them. A failure keeps this screen.
+    DisposableEffect(loggedOut) {
+        if (loggedOut) {
+            authViewModel.clearLoggedOut()
+            try {
+                navController.navigate("login") {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("SettingsScreen", "Navigation error after logout", e)
+            }
+        }
+
+        onDispose { }
     }
 
     // Observe accountDeleted LiveData - using DisposableEffect for immediate response
@@ -353,8 +378,19 @@ fun SettingsScreen(
 
     // Logout Confirmation Dialog
     if (showLogoutDialog) {
+        val logoutErrorMessage = when (logoutError) {
+            LogoutError.TASKS_NOT_SYNCED -> stringResource(R.string.logout_error_not_synced)
+            LogoutError.SIGN_OUT_FAILED -> stringResource(R.string.logout_error_sign_out_failed)
+            null -> null
+        }
+
         AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
+            onDismissRequest = {
+                if (!logoutLoading) {
+                    showLogoutDialog = false
+                    authViewModel.clearLogoutError()
+                }
+            },
             icon = {
                 Icon(
                     imageVector = Icons.Default.ExitToApp,
@@ -372,20 +408,41 @@ fun SettingsScreen(
                 )
             },
             text = {
-                Text(
-                    text = "Are you sure you want to logout? You'll need to sign in again to access your tasks.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                Column {
+                    Text(
+                        text = "Are you sure you want to logout? You'll need to sign in again to access your tasks.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (logoutLoading) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Text(
+                                text = stringResource(R.string.logout_signing_out),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                    if (logoutErrorMessage != null) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = logoutErrorMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
             },
             confirmButton = {
                 Button(
-                    onClick = {
-                        showLogoutDialog = false
-                        authViewModel.logout()
-                        navController.navigate("login") {
-                            popUpTo("home") { inclusive = true }
-                        }
-                    },
+                    onClick = { authViewModel.logout() },
+                    enabled = !logoutLoading,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error
                     )
@@ -397,7 +454,13 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) {
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                        authViewModel.clearLogoutError()
+                    },
+                    enabled = !logoutLoading
+                ) {
                     Text(
                         "Cancel",
                         fontWeight = FontWeight.Medium

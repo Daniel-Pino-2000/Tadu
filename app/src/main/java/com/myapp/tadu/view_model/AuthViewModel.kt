@@ -10,6 +10,8 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.myapp.tadu.Graph
 import com.myapp.tadu.Graph.reminderScheduler
 import com.myapp.tadu.data.TaskRepository
+import com.myapp.tadu.data.SignOutManager
+import com.myapp.tadu.data.SignOutOutcome
 import com.myapp.tadu.data.remote.Injection
 import com.myapp.tadu.data.remote.Result
 import com.myapp.tadu.data.remote.User
@@ -21,13 +23,17 @@ import kotlinx.coroutines.launch
 
 class AuthViewModel(
     private val taskRepository: TaskRepository = Graph.taskRepository,
-    private val reminderScheduler: ReminderScheduler
-) : ViewModel() {
-
+    private val reminderScheduler: ReminderScheduler,
     private val userRepository: UserRepository = UserRepository(
         FirebaseAuth.getInstance(),
         Injection.instance()
-    )
+    ),
+    private val signOutManager: SignOutManager = SignOutManager(
+        taskRepository = taskRepository,
+        session = userRepository,
+        reminderScheduler = reminderScheduler,
+    ),
+) : ViewModel() {
 
     // ---------- AUTH ----------
     private val _authResult = MutableLiveData<Result<User>?>()
@@ -99,24 +105,59 @@ class AuthViewModel(
         _passwordResetResult.value = null
     }
 
+    // ---------- LOGOUT ----------
+    private val _logoutLoading = MutableLiveData(false)
+    val logoutLoading: LiveData<Boolean> get() = _logoutLoading
+
+    private val _logoutError = MutableLiveData<LogoutError?>()
+    val logoutError: LiveData<LogoutError?> get() = _logoutError
+
+    private val _loggedOut = MutableLiveData(false)
+    val loggedOut: LiveData<Boolean> get() = _loggedOut
+
     /**
-     * Logout the current user
+     * Logout the current user.
+     *
+     * The sequence lives in [SignOutManager]: local tasks are pushed to the cloud first,
+     * and the local rows are erased only after every write and the sign-out succeeded.
+     * A failure leaves the user signed in with their data and reports an error.
      */
     fun logout() {
+        // A second tap on a slow logout must not start a second sequence.
+        if (_logoutLoading.value == true) return
+        _logoutLoading.value = true
+        _logoutError.value = null
+
         viewModelScope.launch(Dispatchers.IO) {
-            // Cancel pending alarms first: a reminder must never fire for an account that
-            // has already signed out.
-            reminderScheduler.cancelAll()
+            val outcome = signOutManager.signOut()
 
-            // Clear local tasks so next user sees empty DB
-            taskRepository.clearLocalTasks()
-
-            // Sign out from Firebase
-            userRepository.logout()
-
-            // Clear previous auth result
-            _authResult.postValue(null)
+            when (outcome) {
+                is SignOutOutcome.SignedOut -> {
+                    // Clear previous auth result
+                    _authResult.postValue(null)
+                    _logoutLoading.postValue(false)
+                    _loggedOut.postValue(true)
+                }
+                is SignOutOutcome.TasksNotSynced -> {
+                    _logoutLoading.postValue(false)
+                    _logoutError.postValue(LogoutError.TASKS_NOT_SYNCED)
+                }
+                is SignOutOutcome.SignOutFailed -> {
+                    _logoutLoading.postValue(false)
+                    _logoutError.postValue(LogoutError.SIGN_OUT_FAILED)
+                }
+            }
         }
+    }
+
+    /** Clear the error shown in the logout dialog. */
+    fun clearLogoutError() {
+        _logoutError.value = null
+    }
+
+    /** Clear the flag that asks the UI to leave the screen after a logout. */
+    fun clearLoggedOut() {
+        _loggedOut.value = false
     }
 
     /**
@@ -229,3 +270,5 @@ class AuthViewModel(
         _accountDeleted.value = false
     }
 }
+/** Why a logout request stopped before the local data was cleared. */
+enum class LogoutError { TASKS_NOT_SYNCED, SIGN_OUT_FAILED }
