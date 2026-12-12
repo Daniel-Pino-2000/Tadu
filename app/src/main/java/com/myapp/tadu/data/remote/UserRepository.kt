@@ -2,6 +2,7 @@ package com.myapp.tadu.data.remote
 
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
@@ -10,7 +11,12 @@ import kotlinx.coroutines.withContext
 class UserRepository(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore
-) : SessionController {
+) : SessionController, AccountEraser {
+
+    private companion object {
+        /** Firestore allows at most 500 writes in one batch. */
+        const val FIRESTORE_BATCH_SIZE = 500
+    }
 
     // Sign up a new user and save to Firestore
     suspend fun signUp(email: String, password: String, firstName: String, lastName: String): Result<User> {
@@ -142,56 +148,82 @@ class UserRepository(
         }
     }
 
-    /**
-     * Delete user account with password re-authentication
-     * This ensures the user has recently logged in before performing the destructive action
-     */
-    suspend fun deleteUserAccount(password: String): Result<Unit> {
-        return withContext(Dispatchers.IO) {
-            try {
-                val user = auth.currentUser
-                    ?: return@withContext Result.Error(Exception("User not authenticated"))
+    // ---------- Account deletion steps ----------
+    // AccountDeletionManager runs them in order. Each one reports its own failure, so a
+    // failed step does not take the steps after it down with it.
 
-                val email = user.email
-                    ?: return@withContext Result.Error(Exception("User email not found"))
+    override fun currentUid(): String? = auth.currentUser?.uid
 
-                val uid = user.uid
+    override suspend fun reauthenticate(password: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val user = auth.currentUser
+                ?: return@withContext Result.Error(IllegalStateException("User not authenticated"))
 
-                // Step 1: Re-authenticate user with password for security
-                val credential = EmailAuthProvider.getCredential(email, password)
-                user.reauthenticate(credential).await()
+            val email = user.email
+                ?: return@withContext Result.Error(IllegalStateException("User email not found"))
 
-                // Step 2: Delete user tasks from Firestore in batches
-                val tasksRef = firestore.collection("users")
-                    .document(uid)
-                    .collection("tasks")
+            user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+            Result.Success(Unit)
+        } catch (e: FirebaseAuthInvalidCredentialsException) {
+            // The caller must not report a wrong password as a network error.
+            Result.Error(WrongPasswordException(e))
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
 
-                val taskSnapshots = tasksRef.get().await()
+    override suspend fun readProfile(uid: String): Result<User?> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = firestore.collection("users").document(uid).get().await()
+            Result.Success(snapshot.toObject(User::class.java))
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
 
-                // Delete in batches of 500 (Firestore limit)
-                val batchSize = 500
-                taskSnapshots.documents.chunked(batchSize).forEach { chunk ->
-                    val batch = firestore.batch()
-                    chunk.forEach { doc ->
-                        batch.delete(doc.reference)
-                    }
-                    batch.commit().await()
-                }
+    override suspend fun deleteTasks(uid: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val tasksRef = firestore.collection("users")
+                .document(uid)
+                .collection("tasks")
 
-                // Step 3: Delete user document from Firestore
-                firestore.collection("users")
-                    .document(uid)
-                    .delete()
-                    .await()
-
-                // Step 4: Delete Firebase Authentication user (LAST step)
-                user.delete().await()
-
-                Result.Success(Unit)
-
-            } catch (e: Exception) {
-                Result.Error(e)
+            tasksRef.get().await().documents.chunked(FIRESTORE_BATCH_SIZE).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { doc -> batch.delete(doc.reference) }
+                batch.commit().await()
             }
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
+
+    override suspend fun deleteProfile(uid: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            firestore.collection("users").document(uid).delete().await()
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
+
+    override suspend fun restoreProfile(user: User): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            saveUserToFirestore(user)
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
+    }
+
+    override suspend fun deleteAuthUser(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val user = auth.currentUser
+                ?: return@withContext Result.Error(IllegalStateException("User not authenticated"))
+            user.delete().await()
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            Result.Error(e)
         }
     }
 }

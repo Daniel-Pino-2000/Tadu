@@ -53,6 +53,10 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Deleting an account no longer leaves it half-deleted. The profile is read before any
+  deletion and written back if the final `user.delete()` step fails, so the user can
+  still sign in and retry. Each failure names the step that stopped: task deletion,
+  profile deletion, or the account itself, and the dialog explains what is left.
 - The logout upload and the sync push-back only send the signed-in account's tasks to
   Firestore. A row left behind by an earlier account on the same device is no longer
   uploaded into the new account's cloud document.

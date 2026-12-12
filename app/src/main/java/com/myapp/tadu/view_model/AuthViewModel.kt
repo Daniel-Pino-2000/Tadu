@@ -5,10 +5,11 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
-import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.myapp.tadu.Graph
 import com.myapp.tadu.Graph.reminderScheduler
+import com.myapp.tadu.data.AccountDeletionManager
+import com.myapp.tadu.data.DeleteAccountError
+import com.myapp.tadu.data.DeleteAccountOutcome
 import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.SignOutManager
 import com.myapp.tadu.data.SignOutOutcome
@@ -28,6 +29,7 @@ class AuthViewModel(
         FirebaseAuth.getInstance(),
         Injection.instance()
     ),
+    private val accountDeletionManager: AccountDeletionManager = AccountDeletionManager(userRepository),
     private val signOutManager: SignOutManager = SignOutManager(
         taskRepository = taskRepository,
         session = userRepository,
@@ -56,8 +58,8 @@ class AuthViewModel(
     private val _deleteAccountLoading = MutableLiveData(false)
     val deleteAccountLoading: LiveData<Boolean> get() = _deleteAccountLoading
 
-    private val _deleteAccountError = MutableLiveData<String?>()
-    val deleteAccountError: LiveData<String?> get() = _deleteAccountError
+    private val _deleteAccountError = MutableLiveData<DeleteAccountError?>()
+    val deleteAccountError: LiveData<DeleteAccountError?> get() = _deleteAccountError
 
     /**
      * Sign up a new user
@@ -199,60 +201,39 @@ class AuthViewModel(
     }
 
     /**
-     * Delete the user's account with password confirmation
-     * Requires password for re-authentication before deletion
+     * Delete the user's account with password confirmation.
+     *
+     * The sequence lives in [AccountDeletionManager]: the remote data goes first, and the
+     * profile is written back if the last step fails, so the account never stays
+     * half-deleted. Local rows are cleared only after the whole deletion succeeded.
      */
     fun deleteUserAccount(password: String) {
-        // Validate password is not empty
-        if (password.isBlank()) {
-            _deleteAccountError.value = "Please enter your password"
-            return
-        }
-
         viewModelScope.launch {
             _deleteAccountLoading.value = true
             _deleteAccountError.value = null
 
-            val result = userRepository.deleteUserAccount(password)
-
-            when (result) {
-                is Result.Success -> {
-
-                    // Cancel all reminders before clearing tasks
+            when (val outcome = accountDeletionManager.deleteAccount(password)) {
+                is DeleteAccountOutcome.Deleted -> {
+                    // Cancel all reminders before clearing tasks.
                     val tasksWithReminders = taskRepository.getTasksWithReminders().firstOrNull() ?: emptyList()
                     tasksWithReminders.forEach { task ->
                         reminderScheduler.cancel(task)
                     }
 
-                    // Clear local data first
+                    // Clear local data first.
                     taskRepository.clearLocalTasks()
 
-                    // User is now signed out (Firebase auth deleted)
-                    // Clear auth result to ensure clean state
+                    // The auth user is gone, so start from a clean state.
                     _authResult.value = null
-
-                    // Set flag to trigger navigation
                     _accountDeleted.value = true
-                    _deleteAccountLoading.value = false
                 }
 
-                is Result.Error -> {
-                    val exception = result.exception
-                    _deleteAccountLoading.value = false
-
-                    _deleteAccountError.value = when (exception) {
-                        is FirebaseAuthInvalidCredentialsException -> {
-                            "Incorrect password. Please try again."
-                        }
-                        is FirebaseAuthInvalidUserException -> {
-                            "User account not found. Please try logging in again."
-                        }
-                        else -> {
-                            exception.message ?: "Failed to delete account. Please try again."
-                        }
-                    }
+                is DeleteAccountOutcome.Failed -> {
+                    _deleteAccountError.value = outcome.error
                 }
             }
+
+            _deleteAccountLoading.value = false
         }
     }
 
