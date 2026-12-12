@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 class UserRepository(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore
-) {
+) : SessionController {
 
     // Sign up a new user and save to Firestore
     suspend fun signUp(email: String, password: String, firstName: String, lastName: String): Result<User> {
@@ -69,8 +69,25 @@ class UserRepository(
     }
 
     // Logout
-    fun logout() {
-        auth.signOut()
+    /**
+     * Ends the local session.
+     *
+     * Local rows must be flushed to Firestore before this call: once the user is gone,
+     * the cloud service has no document to write to.
+     */
+    override suspend fun signOut(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            auth.signOut()
+            // The SDK clears the session at once. Check it, so a silent failure is not
+            // reported as success and the caller does not erase the local rows.
+            if (auth.currentUser != null) {
+                Result.Error(IllegalStateException("Sign-out did not end the session"))
+            } else {
+                Result.Success(Unit)
+            }
+        } catch (e: Exception) {
+            Result.Error(e)
+        }
     }
 
     // Current user ID for other repos (like TaskRepository)

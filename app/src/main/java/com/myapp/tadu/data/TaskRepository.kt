@@ -143,6 +143,22 @@ class TaskRepository(
     }
 
     /**
+     * Pushes every local row to Firestore.
+     *
+     * Sign-out calls this first: a task that only exists in Room would be lost when the
+     * local table is erased. Stops at the first failure and returns it, so the caller can
+     * keep the local rows instead of clearing them. Writes are sequential to keep the
+     * failure easy to report.
+     */
+    suspend fun flushLocalTasksToCloud(): Result<Unit> {
+        taskDao.getAllTasksOnce().forEach { task ->
+            val result = cloudService.saveTask(withIsoDeadline(task))
+            if (result is Result.Error) return result
+        }
+        return Result.Success(Unit)
+    }
+
+    /**
      * Wipes the local table and starts a new local session, so a pull that is already
      * in flight cannot write rows after the wipe.
      */
