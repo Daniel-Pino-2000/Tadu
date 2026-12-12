@@ -29,6 +29,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- System bar colours have one owner. The deprecated `statusBarColor` and
+  `navigationBarColor` writes are gone, and `enableEdgeToEdge` plus the icon appearance
+  flags handle the bars.
 - The selected bottom tab is screen state, saved across rotation, and `TaskViewModel` no
   longer keeps navigation state. The tab bar and the top bar read the same value.
 - `AuthViewModel` exposes every value as a `StateFlow`, and the settings header reads the
