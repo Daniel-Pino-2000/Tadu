@@ -6,6 +6,10 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -108,6 +112,18 @@ class UserRepository(
     // Current user email
     val currentUserEmail: String?
         get() = auth.currentUser?.email
+
+    /**
+     * Emits true while a Firebase session exists. The UI observes this instead of the
+     * FirebaseAuth object, so Compose code never touches the auth SDK.
+     */
+    val signedIn: Flow<Boolean> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            trySend(firebaseAuth.currentUser != null)
+        }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }.distinctUntilChanged()
 
     /**
      * Get current user data from Firestore

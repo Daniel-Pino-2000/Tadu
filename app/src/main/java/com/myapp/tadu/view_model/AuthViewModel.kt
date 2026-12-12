@@ -4,31 +4,27 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.auth.FirebaseAuth
-import com.myapp.tadu.Graph
-import com.myapp.tadu.Graph.reminderScheduler
 import com.myapp.tadu.data.AccountDeletionManager
 import com.myapp.tadu.data.DeleteAccountError
 import com.myapp.tadu.data.DeleteAccountOutcome
 import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.SignOutManager
 import com.myapp.tadu.data.SignOutOutcome
-import com.myapp.tadu.data.remote.Injection
 import com.myapp.tadu.data.remote.Result
 import com.myapp.tadu.data.remote.User
 import com.myapp.tadu.data.remote.UserRepository
 import com.myapp.tadu.notifications.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class AuthViewModel(
-    private val taskRepository: TaskRepository = Graph.taskRepository,
+    private val taskRepository: TaskRepository,
     private val reminderScheduler: ReminderScheduler,
-    private val userRepository: UserRepository = UserRepository(
-        FirebaseAuth.getInstance(),
-        Injection.instance()
-    ),
+    private val userRepository: UserRepository,
     private val accountDeletionManager: AccountDeletionManager = AccountDeletionManager(userRepository),
     private val signOutManager: SignOutManager = SignOutManager(
         taskRepository = taskRepository,
@@ -36,6 +32,16 @@ class AuthViewModel(
         reminderScheduler = reminderScheduler,
     ),
 ) : ViewModel() {
+
+    /**
+     * True while a session exists. MainActivity reads this instead of Firebase Auth, and
+     * the repository's listener keeps it current after a sign-in or sign-out.
+     */
+    val signedIn: StateFlow<Boolean> = userRepository.signedIn.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = userRepository.currentUserId != null,
+    )
 
     // ---------- AUTH ----------
     private val _authResult = MutableLiveData<Result<User>?>()

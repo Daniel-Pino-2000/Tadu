@@ -3,9 +3,11 @@ package com.myapp.tadu
 import android.content.Context
 import androidx.room.Room
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.myapp.tadu.data.TaskDatabase
 import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.remote.FirestoreTaskCloudService
+import com.myapp.tadu.data.remote.UserRepository
 import com.myapp.tadu.notifications.AndroidReminderScheduler
 import com.myapp.tadu.notifications.ReminderRescheduleManager
 import com.myapp.tadu.notifications.ReminderScheduler
@@ -26,6 +28,17 @@ object Graph {
             cloudService = FirestoreTaskCloudService(),
             // Read the uid on every call: the account can change while the repository lives.
             currentUserId = { FirebaseAuth.getInstance().currentUser?.uid },
+        )
+    }
+
+    /**
+     * The auth and profile repository. It owns the Firebase Auth session, so no screen
+     * or ViewModel builds one.
+     */
+    val userRepository by lazy {
+        UserRepository(
+            auth = FirebaseAuth.getInstance(),
+            firestore = FirebaseFirestore.getInstance(),
         )
     }
 
