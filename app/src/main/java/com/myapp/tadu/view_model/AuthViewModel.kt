@@ -1,7 +1,5 @@
 package com.myapp.tadu.view_model
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myapp.tadu.data.AccountDeletionManager
@@ -15,9 +13,11 @@ import com.myapp.tadu.data.remote.User
 import com.myapp.tadu.data.remote.UserRepository
 import com.myapp.tadu.notifications.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -44,28 +44,37 @@ class AuthViewModel(
     )
 
     // ---------- AUTH ----------
-    private val _authResult = MutableLiveData<Result<User>?>()
-    val authResult: LiveData<Result<User>?> get() = _authResult
+    private val _authResult = MutableStateFlow<Result<User>?>(null)
+    val authResult: StateFlow<Result<User>?> = _authResult
 
-    private val _authError = MutableLiveData<String?>()
-    val authError: LiveData<String?> get() = _authError
-
-    private val _passwordResetResult = MutableLiveData<Result<Unit>?>()
-    val passwordResetResult: LiveData<Result<Unit>?> get() = _passwordResetResult
+    private val _passwordResetResult = MutableStateFlow<Result<Unit>?>(null)
+    val passwordResetResult: StateFlow<Result<Unit>?> = _passwordResetResult
 
     // ---------- CURRENT USER ----------
-    private val _currentUser = MutableLiveData<User?>()
-    val currentUser: LiveData<User?> get() = _currentUser
+    private val _currentUser = MutableStateFlow<User?>(null)
+    val currentUser: StateFlow<User?> = _currentUser
+
+    /**
+     * The signed-in account's email. The settings header reads this state instead of
+     * calling the repository, so it updates when the account changes.
+     */
+    val email: StateFlow<String?> = userRepository.signedIn
+        .map { signedIn -> if (signedIn) userRepository.currentUserEmail else null }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = userRepository.currentUserEmail,
+        )
 
     // ---------- DELETE ACCOUNT ----------
-    private val _accountDeleted = MutableLiveData(false)
-    val accountDeleted: LiveData<Boolean> get() = _accountDeleted
+    private val _accountDeleted = MutableStateFlow(false)
+    val accountDeleted: StateFlow<Boolean> = _accountDeleted
 
-    private val _deleteAccountLoading = MutableLiveData(false)
-    val deleteAccountLoading: LiveData<Boolean> get() = _deleteAccountLoading
+    private val _deleteAccountLoading = MutableStateFlow(false)
+    val deleteAccountLoading: StateFlow<Boolean> = _deleteAccountLoading
 
-    private val _deleteAccountError = MutableLiveData<DeleteAccountError?>()
-    val deleteAccountError: LiveData<DeleteAccountError?> get() = _deleteAccountError
+    private val _deleteAccountError = MutableStateFlow<DeleteAccountError?>(null)
+    val deleteAccountError: StateFlow<DeleteAccountError?> = _deleteAccountError
 
     /**
      * Sign up a new user
@@ -114,14 +123,14 @@ class AuthViewModel(
     }
 
     // ---------- LOGOUT ----------
-    private val _logoutLoading = MutableLiveData(false)
-    val logoutLoading: LiveData<Boolean> get() = _logoutLoading
+    private val _logoutLoading = MutableStateFlow(false)
+    val logoutLoading: StateFlow<Boolean> = _logoutLoading
 
-    private val _logoutError = MutableLiveData<LogoutError?>()
-    val logoutError: LiveData<LogoutError?> get() = _logoutError
+    private val _logoutError = MutableStateFlow<LogoutError?>(null)
+    val logoutError: StateFlow<LogoutError?> = _logoutError
 
-    private val _loggedOut = MutableLiveData(false)
-    val loggedOut: LiveData<Boolean> get() = _loggedOut
+    private val _loggedOut = MutableStateFlow(false)
+    val loggedOut: StateFlow<Boolean> = _loggedOut
 
     /**
      * Logout the current user.
@@ -132,7 +141,7 @@ class AuthViewModel(
      */
     fun logout() {
         // A second tap on a slow logout must not start a second sequence.
-        if (_logoutLoading.value == true) return
+        if (_logoutLoading.value) return
         _logoutLoading.value = true
         _logoutError.value = null
 
@@ -142,17 +151,17 @@ class AuthViewModel(
             when (outcome) {
                 is SignOutOutcome.SignedOut -> {
                     // Clear previous auth result
-                    _authResult.postValue(null)
-                    _logoutLoading.postValue(false)
-                    _loggedOut.postValue(true)
+                    _authResult.value = null
+                    _logoutLoading.value = false
+                    _loggedOut.value = true
                 }
                 is SignOutOutcome.TasksNotSynced -> {
-                    _logoutLoading.postValue(false)
-                    _logoutError.postValue(LogoutError.TASKS_NOT_SYNCED)
+                    _logoutLoading.value = false
+                    _logoutError.value = LogoutError.TASKS_NOT_SYNCED
                 }
                 is SignOutOutcome.SignOutFailed -> {
-                    _logoutLoading.postValue(false)
-                    _logoutError.postValue(LogoutError.SIGN_OUT_FAILED)
+                    _logoutLoading.value = false
+                    _logoutError.value = LogoutError.SIGN_OUT_FAILED
                 }
             }
         }
@@ -166,20 +175,6 @@ class AuthViewModel(
     /** Clear the flag that asks the UI to leave the screen after a logout. */
     fun clearLoggedOut() {
         _loggedOut.value = false
-    }
-
-    /**
-     * Check if user is currently logged in
-     */
-    fun isUserLoggedIn(): Boolean {
-        return userRepository.currentUserId != null
-    }
-
-    /**
-     * Get current user email
-     */
-    fun getCurrentUserEmail(): String? {
-        return userRepository.currentUserEmail
     }
 
     /**
