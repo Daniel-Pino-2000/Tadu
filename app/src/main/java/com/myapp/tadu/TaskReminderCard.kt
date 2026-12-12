@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CalendarToday
@@ -302,7 +303,7 @@ fun ReminderSection(
                         ReminderState.PERMISSION_DENIED -> Icons.Default.Settings
                         else -> Icons.Default.Notifications
                     },
-                    contentDescription = "Reminder",
+                    contentDescription = stringResource(R.string.reminder_card_label),
                     tint = iconTint,
                     modifier = Modifier.size(18.dp)
                 )
@@ -312,9 +313,9 @@ fun ReminderSection(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when (reminderState) {
-                            ReminderState.EXPIRED -> "Reminder (Expired)"
-                            ReminderState.PERMISSION_DENIED -> "Reminder (Permissions Needed)"
-                            else -> "Reminder"
+                            ReminderState.EXPIRED -> stringResource(R.string.reminder_state_expired)
+                            ReminderState.PERMISSION_DENIED -> stringResource(R.string.reminder_state_permission)
+                            else -> stringResource(R.string.reminder_card_label)
                         },
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
@@ -517,7 +518,7 @@ fun ReminderSection(
                                     ReminderState.EXPIRED -> Icons.Default.AccessTime
                                     else -> Icons.Default.Notifications
                                 },
-                                contentDescription = "Set Reminder",
+                                contentDescription = stringResource(R.string.reminder_set_title),
                                 tint = when (reminderState) {
                                     ReminderState.EXPIRED -> if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFFF7043)
                                     else -> accentColor
@@ -527,8 +528,8 @@ fun ReminderSection(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = when (reminderState) {
-                                    ReminderState.EXPIRED -> "Update Reminder"
-                                    else -> "Set Reminder"
+                                    ReminderState.EXPIRED -> stringResource(R.string.reminder_update_title)
+                                    else -> stringResource(R.string.reminder_set_title)
                                 },
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -556,7 +557,7 @@ fun ReminderSection(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "This reminder time has already passed",
+                                        text = stringResource(R.string.reminder_passed_message),
                                         fontSize = 12.sp,
                                         color = if (isDarkTheme) Color(0xFFFFAB91) else Color(0xFFE65100),
                                         fontWeight = FontWeight.Medium
@@ -575,7 +576,11 @@ fun ReminderSection(
                                     enabled = true,
                                     dateTime = dateTime
                                 )
-                                val reminderText = "Set for ${dateTime.date} at ${dateTime.time}"
+                                val reminderText = context.getString(
+                                    R.string.reminder_set_for_short,
+                                    dateTime.date,
+                                    dateTime.time
+                                )
                                 onReminderChanged(dateTime.timestamp, reminderText)
                                 showReminderDialog = false
                             },
@@ -597,7 +602,7 @@ fun ReminderSection(
                         ) {
                             TextButton(onClick = { showReminderDialog = false }) {
                                 Text(
-                                    text = "Cancel",
+                                    text = stringResource(R.string.action_cancel),
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
@@ -616,7 +621,7 @@ fun ReminderSection(
                                     }
                                 ) {
                                     Text(
-                                        text = "Remove",
+                                        text = stringResource(R.string.action_remove),
                                         color = MaterialTheme.colorScheme.error,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium
@@ -753,14 +758,14 @@ private fun PermissionDialog(
 ) {
     val (title, message, actionText) = when (permissionType) {
         PermissionDialogType.NOTIFICATION -> Triple(
-            "Notification Permission",
-            "To receive task reminders, this app needs notification permission. You can enable it in your device settings.",
-            "Open Settings"
+            stringResource(R.string.permission_notification_title),
+            stringResource(R.string.permission_notification_message),
+            stringResource(R.string.action_open_settings)
         )
         PermissionDialogType.EXACT_ALARM -> Triple(
-            "Exact Alarm Permission",
-            "For precise reminders, this app needs \"Alarms & reminders\" permission. Enable it in device settings to get timely notifications.",
-            "Open Settings"
+            stringResource(R.string.permission_exact_alarm_title),
+            stringResource(R.string.permission_exact_alarm_message),
+            stringResource(R.string.action_open_settings)
         )
     }
 
@@ -785,7 +790,7 @@ private fun PermissionDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Later", fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.action_later), fontWeight = FontWeight.Medium)
             }
         },
         shape = RoundedCornerShape(24.dp)

@@ -24,7 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,7 +71,7 @@ fun TaskRemindersScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Reminders", fontWeight = FontWeight.Medium) },
+                title = { Text(stringResource(R.string.reminder_title), fontWeight = FontWeight.Medium) },
                 navigationIcon = {
                     IconButton(
                         onClick = {
@@ -79,7 +81,7 @@ fun TaskRemindersScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colorResource(id = R.color.dropMenuIcon_gray))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = colorResource(id = R.color.dropMenuIcon_gray))
                     }
                 }
             )
@@ -139,8 +141,8 @@ fun TaskRemindersScreen(
     showDeleteDialog?.let { task ->
         AlertDialog(
             onDismissRequest = { showDeleteDialog = null },
-            title = { Text("Remove Reminder?") },
-            text = { Text("Remove reminder for \"${task.title}\"?") },
+            title = { Text(stringResource(R.string.reminder_remove_title)) },
+            text = { Text(stringResource(R.string.reminder_remove_message, task.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -152,12 +154,12 @@ fun TaskRemindersScreen(
                         showDeleteDialog = null
                     }
                 ) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -172,12 +174,12 @@ fun TaskRemindersScreen(
                 showReminderDialog = false
                 editingTaskKey = null
             },
-            title = { Text("Edit Reminder") },
+            title = { Text(stringResource(R.string.reminder_edit_title)) },
             text = {
                 Column {
                     taskToEdit?.let { task ->
                         Text(
-                            text = "Task: ${task.title}",
+                            text = stringResource(R.string.reminder_task_label, task.title),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
@@ -234,7 +236,7 @@ fun TaskRemindersScreen(
                             }
                         ) {
                             Text(
-                                text = "Cancel",
+                                text = stringResource(R.string.action_cancel),
                                 color = Color.Gray,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
@@ -258,7 +260,7 @@ fun TaskRemindersScreen(
                                 }
                             ) {
                                 Text(
-                                    text = "Remove",
+                                    text = stringResource(R.string.action_remove),
                                     color = MaterialTheme.colorScheme.error,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
@@ -286,7 +288,7 @@ fun StatusSummary(
     ) {
         if (activeCount > 0) {
             Text(
-                text = "$activeCount active",
+                text = stringResource(R.string.reminder_active_count, activeCount),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Medium
@@ -303,7 +305,7 @@ fun StatusSummary(
 
         if (expiredCount > 0) {
             Text(
-                text = "$expiredCount expired",
+                text = stringResource(R.string.reminder_expired_count, expiredCount),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.Medium
@@ -320,6 +322,7 @@ fun MinimalTaskCard(
     modifier: Modifier = Modifier
 ) {
     val timeFormatter = remember { SimpleDateFormat("MMM dd, h:mm a", Locale.getDefault()) }
+    val context = LocalContext.current
     val isExpired = task.reminderTime!! <= System.currentTimeMillis()
 
     val priority = task.priority.toIntOrNull() ?: 4
@@ -328,8 +331,8 @@ fun MinimalTaskCard(
     val timeText = remember(task.reminderTime) {
         val diff = task.reminderTime!! - System.currentTimeMillis()
         when {
-            diff <= 0 -> "Expired"
-            diff < 60 * 1000 -> "Now"
+            diff <= 0 -> context.getString(R.string.reminder_expired)
+            diff < 60 * 1000 -> context.getString(R.string.reminder_now)
             diff < 60 * 60 * 1000 -> "${(diff / (60 * 1000)).toInt()}m"
             diff < 24 * 60 * 60 * 1000 -> "${(diff / (60 * 60 * 1000)).toInt()}h"
             else -> "${(diff / (24 * 60 * 60 * 1000)).toInt()}d"
@@ -481,7 +484,7 @@ fun MinimalTaskCard(
                 ) {
                     Icon(
                         Icons.Outlined.Edit,
-                        contentDescription = "Edit",
+                        contentDescription = stringResource(R.string.action_edit),
                         modifier = Modifier.size(18.dp),
                         tint = accentColor
                     )
@@ -493,7 +496,7 @@ fun MinimalTaskCard(
                 ) {
                     Icon(
                         Icons.Outlined.Delete,
-                        contentDescription = "Delete",
+                        contentDescription = stringResource(R.string.action_delete),
                         modifier = Modifier.size(18.dp),
                         tint = if (isExpired)
                             Color(0xFFDC2626)
@@ -528,13 +531,13 @@ fun EmptyStateContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "No reminders set",
+            text = stringResource(R.string.reminder_empty_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Text(
-            text = "Tasks with reminders will appear here",
+            text = stringResource(R.string.reminder_empty_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier.padding(top = 4.dp)
