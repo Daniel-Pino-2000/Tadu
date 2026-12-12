@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,6 +22,14 @@ class TaskRepository(
      * coroutine, so a slow or offline network never delays the local result.
      */
     private val syncScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    /**
+     * Uid of the signed-in account. Every local row is stamped with it on write and
+     * filtered by it on read, so two accounts never see each other's tasks.
+     *
+     * `null` means "no session is known", which the JVM tests use: they then run without
+     * scoping, the behaviour before this column existed.
+     */
+    private val currentUserId: () -> String? = { null },
 ) {
     /**
      * Serialises local writes with [clearLocalTasks]. A pull reads [sessionVersion]
@@ -45,22 +54,24 @@ class TaskRepository(
             task
         }
 
-        val stored = withIsoDeadline(taskWithId)
+        val stored = owned(withIsoDeadline(taskWithId))
         taskDao.addTask(stored)
         mirror { cloudService.saveTask(stored) }
         return stored
     }
 
-    // Get tasks
-    fun getTasks(): Flow<List<Task>> = taskDao.getAllTasks()
-    fun getPendingTasks(): Flow<List<Task>> = taskDao.getPendingTasks()
-    fun getCompletedTasks(): Flow<List<Task>> = taskDao.getCompletedTasks()
-    fun getDeletedTasks(): Flow<List<Task>> = taskDao.getDeletedTasks()
-    fun getFinishedTasks(): Flow<List<Task>> = taskDao.getFinishedTasks()
-    fun getTasksWithReminders(): Flow<List<Task>> = taskDao.getTasksWithReminders()
-    fun getAllLabels(): Flow<List<String>> = taskDao.getAllLabels()
-    fun getTasksByLabel(label: String): Flow<List<Task>> = taskDao.getTasksByLabel(label)
-    fun getTaskById(id: Long): Flow<Task?> = taskDao.getTaskById(id)
+    // Get tasks. Each read only returns rows that belong to the signed-in account.
+    fun getTasks(): Flow<List<Task>> = visible(taskDao.getAllTasks())
+    fun getPendingTasks(): Flow<List<Task>> = visible(taskDao.getPendingTasks())
+    fun getCompletedTasks(): Flow<List<Task>> = visible(taskDao.getCompletedTasks())
+    fun getDeletedTasks(): Flow<List<Task>> = visible(taskDao.getDeletedTasks())
+    fun getFinishedTasks(): Flow<List<Task>> = visible(taskDao.getFinishedTasks())
+    fun getTasksWithReminders(): Flow<List<Task>> = visible(taskDao.getTasksWithReminders())
+    fun getAllLabels(): Flow<List<String>> = taskDao.getAllLabels(currentUserId())
+    fun getTasksByLabel(label: String): Flow<List<Task>> = visible(taskDao.getTasksByLabel(label))
+    fun getTaskById(id: Long): Flow<Task?> = taskDao.getTaskById(id).map { task ->
+        task?.takeIf { isVisible(it) }
+    }
 
     // Soft delete a task
     suspend fun softDeleteTask(taskId: Long) {
@@ -89,7 +100,7 @@ class TaskRepository(
 
     // Update a task
     suspend fun updateATask(task: Task) {
-        val stored = withIsoDeadline(task)
+        val stored = owned(withIsoDeadline(task))
         taskDao.updateATask(stored)
         mirror { cloudService.saveTask(stored) }
     }
@@ -116,7 +127,7 @@ class TaskRepository(
                     false
                 } else {
                     result.data.forEach { remote ->
-                        val task = withIsoDeadline(remote)
+                        val task = owned(withIsoDeadline(remote))
                         taskDao.upsertTask(task)
                         if (task != remote) mirror { cloudService.saveTask(task) }
                     }
@@ -125,6 +136,18 @@ class TaskRepository(
             }
             is Result.Error -> false
         }
+    }
+
+    /**
+     * Gives the rows written before the owner column existed to the signed-in account.
+     *
+     * Without this an upgrade would hide the current user's own tasks, because their rows
+     * would keep an empty owner. It runs once per process start, next to the deadline
+     * migration.
+     */
+    suspend fun claimLegacyTasks() {
+        val uid = currentUserId() ?: return
+        taskDao.claimOrphanTasks(uid)
     }
 
     /**
@@ -177,6 +200,27 @@ class TaskRepository(
     private fun mirror(write: suspend () -> Unit) {
         syncScope.launch { write() }
     }
+
+    /**
+     * Stamps a row with the signed-in account, so a later read can tell whose task it is.
+     * Without a session the row keeps the owner it already has.
+     */
+    private fun owned(task: Task): Task {
+        val uid = currentUserId() ?: return task
+        return if (task.ownerUid == uid) task else task.copy(ownerUid = uid)
+    }
+
+    /**
+     * Keeps the rows that belong to the signed-in account. An unowned row stays visible,
+     * so a task written during the upgrade is not hidden before it is claimed.
+     */
+    private fun isVisible(task: Task): Boolean {
+        val uid = currentUserId() ?: return true
+        return task.ownerUid == uid || task.ownerUid.isEmpty()
+    }
+
+    private fun visible(tasks: Flow<List<Task>>): Flow<List<Task>> =
+        tasks.map { list -> list.filter { isVisible(it) } }
 
     /**
      * Writes only span ISO dates. A legacy display value is converted here, and an

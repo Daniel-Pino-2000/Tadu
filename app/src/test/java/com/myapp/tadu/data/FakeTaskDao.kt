@@ -80,8 +80,20 @@ class FakeTaskDao : TaskDao() {
 
     override fun getCompletedTaskCount(): Flow<Int> = getCompletedTasks().map { it.size }
 
-    override fun getAllLabels(): Flow<List<String>> = rows.map { list ->
-        list.filter { !it.isDeleted }.map { it.label }.distinct().sorted()
+    override fun getAllLabels(uid: String?): Flow<List<String>> = rows.map { list ->
+        list.filter { !it.isDeleted && (uid == null || it.ownerUid == uid || it.ownerUid.isEmpty()) }
+            .map { it.label }
+            .distinct()
+            .sorted()
+    }
+
+    override suspend fun claimOrphanTasks(uid: String) {
+        val claimed = tasks.mapValues { (_, task) ->
+            if (task.ownerUid.isEmpty()) task.copy(ownerUid = uid) else task
+        }
+        tasks.clear()
+        tasks.putAll(claimed)
+        publish()
     }
 
     override fun getTasksByLabel(label: String): Flow<List<Task>> = rows.map { list ->

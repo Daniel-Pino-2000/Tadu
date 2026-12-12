@@ -53,6 +53,11 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Local tasks are scoped to the signed-in account. Each row records its owner, and every
+  read only returns the signed-in account's rows, so a second account on the same device
+  no longer sees the previous account's tasks, even when process death or a failed clear
+  interrupted the logout. Rows written by an older version are claimed by the signed-in
+  user on the first start, and the database gains a `task-owner` column (migration 1 → 2).
 - Startup crash on Android 7.0/7.1: `NotificationChannel` is created only on API 26+.
 - Reminders for new tasks used task id `0`, so a second new reminder replaced the first.
 - A Firestore failure during a task write or a sync no longer crashes the app.

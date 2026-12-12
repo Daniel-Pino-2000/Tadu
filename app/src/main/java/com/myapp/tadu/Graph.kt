@@ -2,6 +2,7 @@ package com.myapp.tadu
 
 import android.content.Context
 import androidx.room.Room
+import com.google.firebase.auth.FirebaseAuth
 import com.myapp.tadu.data.TaskDatabase
 import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.remote.FirestoreTaskCloudService
@@ -23,6 +24,8 @@ object Graph {
         TaskRepository(
             taskDao = database.taskDao(),
             cloudService = FirestoreTaskCloudService(),
+            // Read the uid on every call: the account can change while the repository lives.
+            currentUserId = { FirebaseAuth.getInstance().currentUser?.uid },
         )
     }
 
@@ -44,7 +47,9 @@ object Graph {
             context = context,
             TaskDatabase::class.java,
             "todolist.db"
-        ).build()
+        )
+            .addMigrations(TaskDatabase.MIGRATION_1_2)
+            .build()
 
         reminderScheduler = AndroidReminderScheduler(context)
     }

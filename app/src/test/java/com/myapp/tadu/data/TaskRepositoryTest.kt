@@ -6,10 +6,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,6 +21,13 @@ class TaskRepositoryTest {
     private val cloud = FakeTaskCloudService()
     // Unconfined runs the fire-and-forget mirror inline, so assertions are deterministic.
     private val repository = TaskRepository(dao, cloud, CoroutineScope(Dispatchers.Unconfined))
+    // The same fakes, seen by the account "user-b".
+    private val scoped = TaskRepository(
+        dao,
+        cloud,
+        CoroutineScope(Dispatchers.Unconfined),
+        currentUserId = { "user-b" },
+    )
 
     @Test
     fun `addTask stores the task and returns the generated id`(): Unit = runBlocking {
@@ -120,6 +129,52 @@ class TaskRepositoryTest {
 
         assertTrue(dao.snapshot().single().isDeleted)
         assertEquals(3L, cloud.saved.single().id)
+    }
+
+    @Test
+    fun `a read only returns the tasks of the signed-in account`(): Unit = runBlocking {
+        dao.addTask(Task(id = 1L, title = "A's task", ownerUid = "user-a"))
+        dao.addTask(Task(id = 2L, title = "B's task", ownerUid = "user-b"))
+
+        val visible = scoped.getPendingTasks().first()
+
+        assertEquals(listOf("B's task"), visible.map { it.title })
+    }
+
+    @Test
+    fun `getTaskById hides a task that belongs to another account`(): Unit = runBlocking {
+        dao.addTask(Task(id = 1L, title = "A's task", ownerUid = "user-a"))
+
+        assertNull(scoped.getTaskById(1L).first())
+    }
+
+    @Test
+    fun `a new task is stamped with the signed-in account`(): Unit = runBlocking {
+        val saved = scoped.addTask(Task(title = "Mine"))
+
+        assertEquals("user-b", saved.ownerUid)
+        assertEquals("user-b", dao.snapshot().single().ownerUid)
+        assertEquals("user-b", cloud.saved.single().ownerUid)
+    }
+
+    @Test
+    fun `rows written before the owner column stay visible and are claimed`(): Unit = runBlocking {
+        dao.addTask(Task(id = 1L, title = "Old row"))
+
+        assertEquals(listOf("Old row"), scoped.getPendingTasks().first().map { it.title })
+
+        scoped.claimLegacyTasks()
+
+        assertEquals("user-b", dao.snapshot().single().ownerUid)
+    }
+
+    @Test
+    fun `syncFromCloud stamps the signed-in account on the pulled rows`(): Unit = runBlocking {
+        cloud.remote = listOf(Task(id = 9L, title = "From another device"))
+
+        assertTrue(scoped.syncFromCloud())
+
+        assertEquals("user-b", dao.snapshot().single().ownerUid)
     }
 
     @Test

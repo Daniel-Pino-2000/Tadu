@@ -38,5 +38,10 @@ data class Task(
     var reminderTime: Long? = null,
 
     @ColumnInfo(name = "task-reminder-text")
-    var reminderText: String? = null
+    var reminderText: String? = null,
+
+    // Uid of the account that owns the row. Rows written before this column existed keep
+    // an empty value until the signed-in user claims them.
+    @ColumnInfo(name = "task-owner", defaultValue = "")
+    var ownerUid: String = ""
 )

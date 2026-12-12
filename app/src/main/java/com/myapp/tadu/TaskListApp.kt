@@ -19,6 +19,11 @@ class TaskListApp : Application() {
 
         // Rewrites deadlines that older versions stored as display text. It runs before
         // the first screen reads Room, and a mixed-format table still renders safely.
-        appScope.launch { Graph.taskRepository.normalizeStoredDeadlines() }
+        // Rows written before the owner column existed are given to the signed-in account
+        // first, so the per-user filter does not hide them.
+        appScope.launch {
+            Graph.taskRepository.claimLegacyTasks()
+            Graph.taskRepository.normalizeStoredDeadlines()
+        }
     }
 }
