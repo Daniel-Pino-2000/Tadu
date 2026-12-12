@@ -362,9 +362,11 @@ fun ReminderSection(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Show which permissions are missing
+                    val notificationName = stringResource(R.string.permission_chip_notifications)
+                    val exactAlarmName = stringResource(R.string.permission_chip_exact_alarms)
                     val missingPermissions = buildList {
-                        if (!hasNotificationPermission) add("Notifications")
-                        if (!hasExactAlarmPermission) add("Exact Alarms")
+                        if (!hasNotificationPermission) add(notificationName)
+                        if (!hasExactAlarmPermission) add(exactAlarmName)
                     }
 
                     AssistChip(
@@ -388,7 +390,18 @@ fun ReminderSection(
                                     tint = Color(0xFFFFA726)
                                 )
                                 Text(
-                                    "Grant ${missingPermissions.joinToString(" & ")} Permission${if (missingPermissions.size > 1) "s" else ""}",
+                                    if (missingPermissions.size > 1) {
+                                        stringResource(
+                                            R.string.reminder_grant_permission_two,
+                                            missingPermissions[0],
+                                            missingPermissions[1]
+                                        )
+                                    } else {
+                                        stringResource(
+                                            R.string.reminder_grant_permission_one,
+                                            missingPermissions.firstOrNull().orEmpty()
+                                        )
+                                    },
                                     fontSize = 12.sp,
                                     color = Color(0xFFFFA726),
                                     fontWeight = FontWeight.Medium
@@ -418,7 +431,7 @@ fun ReminderSection(
                                     tint = accentColor
                                 )
                                 Text(
-                                    "Active • Tap to edit",
+                                    stringResource(R.string.reminder_active_tap),
                                     fontSize = 12.sp,
                                     color = accentColor
                                 )
@@ -447,7 +460,7 @@ fun ReminderSection(
                                     tint = if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFFF7043)
                                 )
                                 Text(
-                                    "Expired • Tap to update",
+                                    stringResource(R.string.reminder_expired_tap),
                                     fontSize = 12.sp,
                                     color = if (isDarkTheme) Color(0xFFFFAB91) else Color(0xFFE65100),
                                     fontWeight = FontWeight.Medium
@@ -477,7 +490,7 @@ fun ReminderSection(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            "Set Reminder Time",
+                            stringResource(R.string.reminder_set_time),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -667,6 +680,7 @@ fun ReminderSection(
 /**
  * Get subtitle text based on reminder state and permissions
  */
+@Composable
 private fun getReminderSubtitle(
     state: ReminderState,
     config: ReminderConfig,
@@ -674,17 +688,26 @@ private fun getReminderSubtitle(
     hasExactAlarmPermission: Boolean
 ): String {
     return when (state) {
-        ReminderState.DISABLED -> "Get notified before deadline"
+        ReminderState.DISABLED -> stringResource(R.string.reminder_subtitle_disabled)
         ReminderState.PERMISSION_DENIED -> {
+            val notification = stringResource(R.string.permission_name_notification)
+            val exactAlarm = stringResource(R.string.permission_name_exact_alarm)
             val missing = buildList {
-                if (!hasNotificationPermission) add("notification")
-                if (!hasExactAlarmPermission) add("exact alarm")
+                if (!hasNotificationPermission) add(notification)
+                if (!hasExactAlarmPermission) add(exactAlarm)
             }
-            "Missing ${missing.joinToString(" and ")} permission${if (missing.size > 1) "s" else ""}"
+            if (missing.size > 1) {
+                stringResource(R.string.reminder_missing_permission_two, missing[0], missing[1])
+            } else {
+                stringResource(R.string.reminder_missing_permission_one, missing.firstOrNull().orEmpty())
+            }
         }
-        ReminderState.PENDING -> "Tap to set date and time"
-        ReminderState.ACTIVE -> "${config.dateTime.date} at ${config.dateTime.time}"
-        ReminderState.EXPIRED -> "${config.dateTime.date} at ${config.dateTime.time}"
+        ReminderState.PENDING -> stringResource(R.string.reminder_subtitle_pending)
+        ReminderState.ACTIVE, ReminderState.EXPIRED -> stringResource(
+            R.string.reminder_subtitle_time,
+            config.dateTime.date,
+            config.dateTime.time
+        )
     }
 }
 

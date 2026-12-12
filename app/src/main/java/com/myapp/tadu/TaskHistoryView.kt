@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,7 +73,7 @@ fun TaskHistoryView(viewModel: TaskViewModel, settingsViewModel: SettingsViewMod
             TopAppBar(
                 title = {
                     Text(
-                        text = "Task History",
+                        text = stringResource(R.string.history_title),
                         color = colorResource(id = R.color.black),
                         style = MaterialTheme.typography.titleLarge, // Larger and bolder by default
                         modifier = Modifier.padding(start = 8.dp)
@@ -90,7 +91,7 @@ fun TaskHistoryView(viewModel: TaskViewModel, settingsViewModel: SettingsViewMod
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back", tint = colorResource(id = R.color.dropMenuIcon_gray)
+                            contentDescription = stringResource(R.string.action_back), tint = colorResource(id = R.color.dropMenuIcon_gray)
                         )
                     }
                 },
@@ -207,7 +208,7 @@ fun EmptyHistoryState(modifier: Modifier = Modifier) {
 
             // Title
             Text(
-                text = "No History Yet",
+                text = stringResource(R.string.history_empty_title),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -218,7 +219,7 @@ fun EmptyHistoryState(modifier: Modifier = Modifier) {
 
             // Description
             Text(
-                text = "Completed and deleted tasks will appear here",
+                text = stringResource(R.string.history_empty_subtitle),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
@@ -243,7 +244,11 @@ fun TaskHistoryItem(task: Task, viewModel: TaskViewModel, onClick: () -> Unit) {
         // Status icon
         Icon(
             imageVector = if (task.isCompleted) Icons.Default.Check else Icons.Default.Delete,
-            contentDescription = if (task.isCompleted) "Completed" else "Deleted",
+            contentDescription = if (task.isCompleted) {
+                stringResource(R.string.history_completed_cd)
+            } else {
+                stringResource(R.string.history_deleted_cd)
+            },
             tint = if (task.isCompleted)
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
             else
@@ -263,7 +268,11 @@ fun TaskHistoryItem(task: Task, viewModel: TaskViewModel, onClick: () -> Unit) {
 
             val dateText = formatDate(task.completionDate ?: task.deletionDate)
             Text(
-                text = if (task.isCompleted) "Completed: $dateText" else "Deleted: $dateText",
+                text = if (task.isCompleted) {
+                    stringResource(R.string.history_completed_at, dateText)
+                } else {
+                    stringResource(R.string.history_deleted_at, dateText)
+                },
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -273,14 +282,14 @@ fun TaskHistoryItem(task: Task, viewModel: TaskViewModel, onClick: () -> Unit) {
         val priorityInt = task.priority?.toIntOrNull() ?: 4
         val priorityColor = PriorityUtils.getCircleColor(priorityInt)
         val priorityLabel = when (priorityInt) {
-            1 -> "High"
-            2 -> "Medium"
-            3 -> "Low"
-            4 -> "Normal" // 👈 Added priority 4
-            else -> "N/A"
+            1 -> stringResource(R.string.priority_high)
+            2 -> stringResource(R.string.priority_medium)
+            3 -> stringResource(R.string.priority_low)
+            4 -> stringResource(R.string.priority_normal)
+            else -> null
         }
 
-        if (priorityLabel != "N/A") {
+        if (priorityLabel != null) {
             Box(
                 modifier = Modifier
                     .background(priorityColor.copy(alpha = 0.2f), shape = CircleShape)
@@ -297,12 +306,13 @@ fun TaskHistoryItem(task: Task, viewModel: TaskViewModel, onClick: () -> Unit) {
     }
 }
 
+@Composable
 private fun formatDate(timestamp: Long?): String {
     return if (timestamp != null) {
         val formatter = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
         formatter.format(Date(timestamp))
     } else {
-        "Unknown date"
+        stringResource(R.string.task_unknown_date)
     }
 }
 
@@ -331,7 +341,7 @@ fun deleteHistoryDialog(viewModel: TaskViewModel, tasks: List<Task>, onDismiss: 
         ) {
             // Dialog title
             Text(
-                text = "Delete permanently?",
+                text = stringResource(R.string.delete_task_title),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color.Black,
@@ -339,7 +349,7 @@ fun deleteHistoryDialog(viewModel: TaskViewModel, tasks: List<Task>, onDismiss: 
             )
             // Dialog message
             Text(
-                text = "The task history will be permanently deleted and cannot be recovered.",
+                text = stringResource(R.string.history_delete_message),
                 fontSize = 14.sp,
                 color = Color(0xFF757575),
                 lineHeight = 20.sp
@@ -359,7 +369,7 @@ fun deleteHistoryDialog(viewModel: TaskViewModel, tasks: List<Task>, onDismiss: 
                     modifier = Modifier.padding(horizontal = 4.dp)
                 ) {
                     Text(
-                        text = "Cancel",
+                        text = stringResource(R.string.action_cancel),
                         color = LocalDynamicColors.current.niceColor,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
@@ -375,7 +385,7 @@ fun deleteHistoryDialog(viewModel: TaskViewModel, tasks: List<Task>, onDismiss: 
                     modifier = Modifier.padding(horizontal = 4.dp)
                 ) {
                     Text(
-                        text = "Delete",
+                        text = stringResource(R.string.action_delete),
                         color = MaterialTheme.colorScheme.error,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold

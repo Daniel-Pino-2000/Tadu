@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -52,7 +53,8 @@ fun HomeView(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
-    val undoToastManager = remember { UndoToastManager(snackbarHostState, coroutineScope) }
+    val context = LocalContext.current
+    val undoToastManager = remember { UndoToastManager(context, snackbarHostState, coroutineScope) }
 
     // The selected bottom tab is UI state. Keep it here, saved across rotation, instead
     // of in the ViewModel, which does not own navigation.

@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -168,7 +171,7 @@ private fun CalendarHeader(
         ) {
             Icon(
                 imageVector = Icons.Default.ChevronLeft,
-                contentDescription = "Previous month",
+                contentDescription = stringResource(R.string.calendar_previous_month),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -203,7 +206,7 @@ private fun CalendarHeader(
         ) {
             Icon(
                 imageVector = Icons.Default.ChevronRight,
-                contentDescription = "Next month",
+                contentDescription = stringResource(R.string.calendar_next_month),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -212,7 +215,7 @@ private fun CalendarHeader(
 
 @Composable
 private fun DaysOfWeekHeader() {
-    val daysOfWeek = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+    val daysOfWeek = stringArrayResource(R.array.calendar_days_short).toList()
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -438,7 +441,11 @@ private fun SelectedDayTasks(
                     )
                     if (tasks.isNotEmpty()) {
                         Text(
-                            text = "${tasks.size} ${if (tasks.size == 1) "task" else "tasks"}",
+                            text = pluralStringResource(
+                                R.plurals.calendar_task_count,
+                                tasks.size,
+                                tasks.size
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -484,7 +491,7 @@ private fun SelectedDayTasks(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "No tasks for this day",
+                            text = stringResource(R.string.calendar_no_tasks),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -547,13 +554,13 @@ private fun TaskItemWithDelete(
             },
             title = {
                 Text(
-                    text = "Delete Task",
+                    text = stringResource(R.string.calendar_delete_title),
                     style = MaterialTheme.typography.headlineSmall
                 )
             },
             text = {
                 Text(
-                    text = "Are you sure you want to delete \"${task.title}\"?",
+                    text = stringResource(R.string.calendar_delete_message, task.title),
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -568,14 +575,14 @@ private fun TaskItemWithDelete(
                         contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.action_delete))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showDeleteDialog = false }
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -707,7 +714,7 @@ private fun CompactTaskItem(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
-                        contentDescription = "Delete task",
+                        contentDescription = stringResource(R.string.calendar_delete_task_cd),
                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
                         modifier = Modifier.size(18.dp)
                     )

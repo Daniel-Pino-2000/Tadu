@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -100,7 +101,7 @@ fun ScrollableRow(viewModel: TaskViewModel, isHistoryMode: Boolean) {
             maxLines = 1,
             label = {
                 Text(
-                    "Address",
+                    stringResource(R.string.address_hint),
                     color = if (isHistoryMode)
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     else MaterialTheme.colorScheme.onSurfaceVariant
@@ -126,7 +127,7 @@ fun ScrollableRow(viewModel: TaskViewModel, isHistoryMode: Boolean) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Launch,
-                        contentDescription = "Open in Maps",
+                        contentDescription = stringResource(R.string.action_open_in_maps),
                         tint = if (viewModel.taskAddressState.isNotBlank())
                             LocalDynamicColors.current.niceColor
                         else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -203,7 +204,7 @@ fun DeadlinePickerButton(
         Spacer(modifier = Modifier.width(4.dp))
 
         if (viewModel.taskDeadline.isEmpty()) {
-            Text("Deadline")
+            Text(stringResource(R.string.deadline_label))
         } else {
             val deadlineDate = Deadline.parse(viewModel.taskDeadline, LocalDate.now().year)
             if (deadlineDate == null) {
@@ -227,7 +228,7 @@ fun DeadlinePickerButton(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Clear deadline",
+                        contentDescription = stringResource(R.string.action_clear_deadline),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.size(12.dp)
                     )
@@ -250,11 +251,11 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
 
     // Determine icon text and tint based on priority
     val (iconTint, labelText) = when (priority) {
-        "1" -> Pair(red, "Priority 1")
-        "2" -> Pair(orange, "Priority 2")
-        "3" -> Pair(blue, "Priority 3")
-        "4" -> Pair(gray, "Priority 4")
-        else -> Pair(LocalDynamicColors.current.niceColor, "Priority")
+        "1" -> Pair(red, stringResource(R.string.priority_n, 1))
+        "2" -> Pair(orange, stringResource(R.string.priority_n, 2))
+        "3" -> Pair(blue, stringResource(R.string.priority_n, 3))
+        "4" -> Pair(gray, stringResource(R.string.priority_n, 4))
+        else -> Pair(LocalDynamicColors.current.niceColor, stringResource(R.string.priority_label))
     }
 
     Box {
@@ -287,7 +288,7 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
             DropdownMenuItem(
                 text = {
                     Text(
-                        "Priority 1",
+                        stringResource(R.string.priority_n, 1),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 },
@@ -301,7 +302,7 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
             DropdownMenuItem(
                 text = {
                     Text(
-                        "Priority 2",
+                        stringResource(R.string.priority_n, 2),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 },
@@ -315,7 +316,7 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
             DropdownMenuItem(
                 text = {
                     Text(
-                        "Priority 3",
+                        stringResource(R.string.priority_n, 3),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 },
@@ -329,7 +330,7 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
             DropdownMenuItem(
                 text = {
                     Text(
-                        "Priority 4",
+                        stringResource(R.string.priority_n, 4),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 },
@@ -377,12 +378,12 @@ fun addTaskToCalendar(context: Context, title: String, deadline: String) {
                 tryGenericCalendarIntent(context, title, startMillis)
 
         if (!success) {
-            Toast.makeText(context, "No calendar app found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.calendar_no_app), Toast.LENGTH_SHORT).show()
         }
 
     } catch (e: Exception) {
         Log.e("AddToCalendar", "Failed to parse date or launch calendar", e)
-        Toast.makeText(context, "Failed to add event to calendar", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.calendar_add_failed), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -448,7 +449,7 @@ private fun tryGenericCalendarIntent(context: Context, title: String, startMilli
                 addCategory(Intent.CATEGORY_APP_CALENDAR)
             }
             context.startActivity(basicIntent)
-            Toast.makeText(context, "Calendar opened - please add event manually", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.calendar_opened_manually), Toast.LENGTH_LONG).show()
             true
         } catch (e2: Exception) {
             Log.d("AddToCalendar", "Basic calendar intent failed: ${e2.message}")
@@ -470,7 +471,7 @@ fun LabelButton(
 
     // Get display text for button
     val displayText = when {
-        viewModel.taskLabel.isEmpty() -> "Label"
+        viewModel.taskLabel.isEmpty() -> stringResource(R.string.label_default)
         else -> viewModel.taskLabel
     }
 
@@ -518,7 +519,7 @@ fun LabelButton(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Clear label",
+                        contentDescription = stringResource(R.string.action_clear_label),
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.size(12.dp)
                     )
@@ -567,7 +568,7 @@ fun LabelButton(
             DropdownMenuItem(
                 text = {
                     Text(
-                        "Create new label",
+                        stringResource(R.string.create_new_label),
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -635,7 +636,7 @@ fun NewLabelDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Create new label",
+                    text = stringResource(R.string.create_new_label),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
@@ -646,7 +647,7 @@ fun NewLabelDialog(
                     onValueChange = { labelText = it },
                     label = {
                         Text(
-                            "Label name",
+                            stringResource(R.string.label_name_hint),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
@@ -682,7 +683,7 @@ fun NewLabelDialog(
                         modifier = Modifier.padding(horizontal = 4.dp)
                     ) {
                         Text(
-                            text = "Cancel",
+                            text = stringResource(R.string.action_cancel),
                             color = LocalDynamicColors.current.niceColor,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
@@ -699,7 +700,7 @@ fun NewLabelDialog(
                         modifier = Modifier.padding(horizontal = 4.dp)
                     ) {
                         Text(
-                            text = "Add",
+                            text = stringResource(R.string.action_add),
                             color = if (labelText.isNotBlank())
                                 LocalDynamicColors.current.niceColor
                             else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),

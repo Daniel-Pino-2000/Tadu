@@ -1,5 +1,6 @@
 package com.myapp.tadu
 
+import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.animateColorAsState
@@ -64,7 +65,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -159,10 +163,11 @@ fun BottomNavScreens(
 
     // Get colors outside of remember block for consistency
     val niceColor = LocalDynamicColors.current.niceColor
+    val context = LocalContext.current
 
     // Memoize grouped tasks with better performance
-    val groupedTasks = remember(tasksToDisplay, dateInfo, currentRoute, searchQuery, selectedLabel, niceColor) {
-        groupTasks(tasksToDisplay, currentRoute, searchQuery, selectedLabel, dateInfo, niceColor)
+    val groupedTasks = remember(tasksToDisplay, dateInfo, currentRoute, searchQuery, selectedLabel, niceColor, context) {
+        groupTasks(tasksToDisplay, currentRoute, searchQuery, selectedLabel, dateInfo, niceColor, context)
     }
 
     // Memoize label data
@@ -281,7 +286,8 @@ private fun groupTasks(
     searchQuery: String,
     selectedLabel: String?,
     dateInfo: DateInfo,
-    niceBlueColor: Color
+    niceBlueColor: Color,
+    context: Context
 ): List<TaskGroup> {
     return when {
         currentRoute == "search" -> {
@@ -290,9 +296,9 @@ private fun groupTasks(
             }
             if (sortedTasks.isNotEmpty()) {
                 val title = when {
-                    searchQuery.isNotBlank() -> "Search Results"
-                    selectedLabel != null -> "Tasks with \"$selectedLabel\""
-                    else -> "Tasks"
+                    searchQuery.isNotBlank() -> context.getString(R.string.search_results)
+                    selectedLabel != null -> context.getString(R.string.tasks_with_label, selectedLabel)
+                    else -> context.getString(R.string.tasks_title)
                 }
                 listOf(TaskGroup(title, sortedTasks, niceBlueColor))
             } else {
@@ -302,7 +308,7 @@ private fun groupTasks(
         currentRoute == "inbox" -> {
             if (tasksToDisplay.isNotEmpty()) {
                 val sortedTasks = tasksToDisplay.sortedBy { it.date }
-                listOf(TaskGroup("All Tasks", sortedTasks, Color.Gray))
+                listOf(TaskGroup(context.getString(R.string.all_tasks), sortedTasks, Color.Gray))
             } else {
                 emptyList()
             }
@@ -317,9 +323,9 @@ private fun groupTasks(
             }
 
             listOfNotNull(
-                if (overdueTasks.isNotEmpty()) TaskGroup("Overdue", sortByPriority(overdueTasks), Color.Red) else null,
+                if (overdueTasks.isNotEmpty()) TaskGroup(context.getString(R.string.overdue), sortByPriority(overdueTasks), Color.Red) else null,
                 if (todayTasks.isNotEmpty()) TaskGroup(dateInfo.nicerDate, sortByPriority(todayTasks), niceBlueColor) else null,
-                if (futureTasks.isNotEmpty()) TaskGroup("Upcoming", sortByPriority(futureTasks), Color.Gray) else null
+                if (futureTasks.isNotEmpty()) TaskGroup(context.getString(R.string.upcoming), sortByPriority(futureTasks), Color.Gray) else null
             )
         }
     }
@@ -371,14 +377,14 @@ private fun SearchSection(
         onValueChange = onSearchQueryChange,
         placeholder = {
             Text(
-                text = "Search tasks...",
+                text = stringResource(R.string.search_hint),
                 color = colorScheme.onSurfaceVariant.copy(alpha = 0.6f) // subtle adaptive text
             )
         },
         leadingIcon = {
             Icon(
                 Icons.Default.Search,
-                contentDescription = "Search",
+                                    contentDescription = stringResource(R.string.action_search),
                 tint = colorScheme.onSurfaceVariant
             )
         },
@@ -393,7 +399,7 @@ private fun SearchSection(
                 ) {
                     Icon(
                         Icons.Default.Clear,
-                        contentDescription = "Clear",
+                        contentDescription = stringResource(R.string.action_clear),
                         tint = colorScheme.onSurfaceVariant
                     )
                 }
@@ -460,13 +466,13 @@ private fun SelectedLabelSection(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.action_back),
                 tint = niceColor,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Back to labels",
+                text = stringResource(R.string.action_back_to_labels),
                 fontSize = 14.sp,
                 color = niceColor,
                 fontWeight = FontWeight.Medium
@@ -480,7 +486,7 @@ private fun SelectedLabelSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Showing tasks with label:",
+                text = stringResource(R.string.labels_showing),
                 fontSize = 14.sp,
                 color = Color(0xFF757575),
                 fontWeight = FontWeight.Normal
@@ -519,7 +525,7 @@ private fun LabelFilterSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Filter by Labels",
+                    text = stringResource(R.string.labels_filter_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF424242)
@@ -532,7 +538,7 @@ private fun LabelFilterSection(
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "${labelData.size} label${if (labelData.size != 1) "s" else ""}",
+                        text = pluralStringResource(R.plurals.label_count, labelData.size, labelData.size),
                         fontSize = 12.sp,
                         color = LocalDynamicColors.current.niceColor,
                         fontWeight = FontWeight.Medium
@@ -610,23 +616,23 @@ private fun LottieEmptyState(
     val (animationResource, mainMessage, subMessage) = when (currentRoute) {
         "today" -> Triple(
             R.raw.reading_animation, // Replace with your actual animation resource name
-            "You're all caught up!",
-            "All tasks done for today! Time to relax and enjoy 📖"
+            stringResource(R.string.empty_today_title),
+            stringResource(R.string.empty_today_message)
         )
         "inbox" -> Triple(
             R.raw.travel_is_fun_animation, // Replace with your actual animation resource name
-            "Inbox Zero achieved!",
-            "You've conquered all your tasks! Ready for new adventures! 🏆"
+            stringResource(R.string.empty_inbox_title),
+            stringResource(R.string.empty_inbox_message)
         )
         "search" -> Triple(
             R.raw.no_search_animation, // Add your search animation here
-            "No tasks found",
+            stringResource(R.string.empty_search_title),
             ""
         )
         else -> Triple(
             R.raw.default_completed, // Default animation
-            "All clear!",
-            "Nothing to see here. Enjoy the peace! ✨"
+            stringResource(R.string.empty_default_title),
+            stringResource(R.string.empty_default_message)
         )
     }
 
@@ -766,9 +772,9 @@ private fun TaskList(
                                         modifier = Modifier.padding(bottom = 16.dp)
                                     )
                                     val message = when {
-                                        searchQuery.isNotEmpty() -> "No tasks found for \"$searchQuery\""
-                                        selectedLabel != null -> "No tasks found with label \"$selectedLabel\""
-                                        else -> "No tasks found"
+                                        searchQuery.isNotEmpty() -> stringResource(R.string.no_tasks_found_for, searchQuery)
+                                        selectedLabel != null -> stringResource(R.string.no_tasks_found_with_label, selectedLabel)
+                                        else -> stringResource(R.string.no_tasks_found)
                                     }
                                     Text(
                                         text = message,
@@ -779,7 +785,7 @@ private fun TaskList(
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "Try a different search term or label",
+                                        text = stringResource(R.string.search_try_other),
                                         fontSize = 16.sp,
                                         color = Color(0xFF9E9E9E),
                                         textAlign = TextAlign.Center
@@ -815,7 +821,7 @@ private fun TaskList(
                                                 modifier = Modifier.padding(bottom = 16.dp)
                                             )
                                             Text(
-                                                text = "No labels found",
+                                                text = stringResource(R.string.no_labels_found),
                                                 fontSize = 20.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = Color(0xFF616161),
@@ -823,7 +829,7 @@ private fun TaskList(
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Text(
-                                                text = "Create tasks with labels to organize them better, or search above",
+                                                text = stringResource(R.string.no_labels_message),
                                                 fontSize = 16.sp,
                                                 color = Color(0xFF9E9E9E),
                                                 textAlign = TextAlign.Center,
@@ -850,7 +856,7 @@ private fun TaskList(
                                                 modifier = Modifier.padding(bottom = 16.dp)
                                             )
                                             Text(
-                                                text = "Ready to search!",
+                                                text = stringResource(R.string.search_ready_title),
                                                 fontSize = 20.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = Color(0xFF616161),
@@ -858,7 +864,7 @@ private fun TaskList(
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Text(
-                                                text = "Type above to search tasks or select a label below to filter",
+                                                text = stringResource(R.string.search_ready_message),
                                                 fontSize = 16.sp,
                                                 color = Color(0xFF9E9E9E),
                                                 textAlign = TextAlign.Center,
@@ -1101,7 +1107,7 @@ private fun SwipeableTaskItem(
                                         )
                                         Icon(
                                             imageVector = Icons.Default.DateRange,
-                                            contentDescription = "Set Date",
+                                            contentDescription = stringResource(R.string.cd_set_date),
                                             tint = Color.White,
                                             modifier = Modifier
                                                 .size(24.dp)
@@ -1123,7 +1129,7 @@ private fun SwipeableTaskItem(
                                         )
                                         Icon(
                                             imageVector = Icons.Default.Delete,
-                                            contentDescription = "Delete Task",
+                                            contentDescription = stringResource(R.string.cd_delete_task),
                                             tint = Color.White,
                                             modifier = Modifier
                                                 .size(24.dp)
@@ -1171,7 +1177,7 @@ private fun TaskGroupHeader(group: TaskGroup) {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "${group.title} (${group.tasks.size})",
+            text = stringResource(R.string.group_header, group.title, group.tasks.size),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = group.color

@@ -129,4 +129,135 @@
     <string name="notification_permission_required_message">Notifications are disabled for this app. To receive task reminders, please enable notifications in your device settings.</string>
     <string name="notification_permission_allow_message">Allow notifications to get reminded about your tasks and deadlines.</string>
     <string name="action_allow">Allow</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_add">Add</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_search">Search</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_delete_permanently">Delete Permanently</string>
+    <string name="action_add_to_calendar">Add to Calendar</string>
+    <string name="action_restore_task">Restore Task</string>
+    <string name="action_submit_task">Submit Task</string>
+    <string name="action_open_in_maps">Open in Maps</string>
+    <string name="action_clear_deadline">Clear deadline</string>
+    <string name="action_clear_label">Clear label</string>
+    <string name="action_back_to_labels">Back to labels</string>
+
+    <!-- Task screens -->
+    <string name="task_title_hint">Task Title</string>
+    <string name="task_description_hint">Description</string>
+    <string name="task_default_name">Task</string>
+    <string name="task_has_reminder">Has reminder</string>
+    <string name="task_has_address">Has address</string>
+    <string name="task_checked">Checked</string>
+    <string name="task_unknown_date">Unknown date</string>
+    <string name="maps_open_failed">Unable to open maps</string>
+    <string name="task_date_unknown">Unknown</string>
+    <string name="task_date_today">Today</string>
+    <string name="task_date_yesterday">Yesterday</string>
+    <string name="task_date_past">Past</string>
+    <string name="task_date_tomorrow">Tomorrow</string>
+    <string name="task_date_future">Future</string>
+    <string name="reminder_was_set">Reminder was set</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">Your changes will be lost.</string>
+    <string name="delete_task_title">Delete permanently?</string>
+    <string name="delete_task_message">This task will be permanently deleted and cannot be recovered.</string>
+    <string name="address_hint">Address</string>
+    <string name="deadline_label">Deadline</string>
+    <string name="priority_n">Priority %1$d</string>
+    <string name="priority_label">Priority</string>
+    <string name="create_new_label">Create new label</string>
+    <string name="label_name_hint">Label name</string>
+    <string name="label_default">Label</string>
+    <string name="calendar_no_app">No calendar app found</string>
+    <string name="calendar_add_failed">Failed to add event to calendar</string>
+    <string name="calendar_opened_manually">Calendar opened - please add event manually</string>
+    <string name="undo_task_completed">%1$s completed</string>
+    <string name="undo_task_deleted">%1$s deleted</string>
+
+    <!-- Task history -->
+    <string name="history_title">Task History</string>
+    <string name="history_empty_title">No History Yet</string>
+    <string name="history_empty_subtitle">Completed and deleted tasks will appear here</string>
+    <string name="history_completed_cd">Completed</string>
+    <string name="history_deleted_cd">Deleted</string>
+    <string name="history_completed_at">Completed: %1$s</string>
+    <string name="history_deleted_at">Deleted: %1$s</string>
+    <string name="history_delete_message">The task history will be permanently deleted and cannot be recovered.</string>
+    <string name="priority_high">High</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_normal">Normal</string>
+
+    <!-- Calendar -->
+    <string name="calendar_title">Calendar View</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_no_tasks">No tasks for this day</string>
+    <string name="calendar_delete_title">Delete Task</string>
+    <string name="calendar_delete_message">Are you sure you want to delete \"%1$s\"?</string>
+    <string name="calendar_delete_task_cd">Delete task</string>
+    <string-array name="calendar_days_short">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+    <plurals name="calendar_task_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <plurals name="label_count">
+        <item quantity="one">%1$d label</item>
+        <item quantity="other">%1$d labels</item>
+    </plurals>
+
+    <!-- Task list and search -->
+    <string name="search_hint">Search tasks…</string>
+    <string name="search_results">Search Results</string>
+    <string name="tasks_with_label">Tasks with \"%1$s\"</string>
+    <string name="tasks_title">Tasks</string>
+    <string name="all_tasks">All Tasks</string>
+    <string name="overdue">Overdue</string>
+    <string name="upcoming">Upcoming</string>
+    <string name="group_header">%1$s (%2$d)</string>
+    <string name="empty_today_title">You\'re all caught up!</string>
+    <string name="empty_today_message">All tasks done for today! Time to relax and enjoy 📖</string>
+    <string name="empty_inbox_title">Inbox Zero achieved!</string>
+    <string name="empty_inbox_message">You\'ve conquered all your tasks! Ready for new adventures! 🏆</string>
+    <string name="empty_search_title">No tasks found</string>
+    <string name="empty_default_title">All clear!</string>
+    <string name="empty_default_message">Nothing to see here. Enjoy the peace! ✨</string>
+    <string name="no_tasks_found_for">No tasks found for \"%1$s\"</string>
+    <string name="no_tasks_found_with_label">No tasks found with label \"%1$s\"</string>
+    <string name="no_tasks_found">No tasks found</string>
+    <string name="search_try_other">Try a different search term or label</string>
+    <string name="no_labels_found">No labels found</string>
+    <string name="no_labels_message">Create tasks with labels to organize them better, or search above</string>
+    <string name="search_ready_title">Ready to search!</string>
+    <string name="search_ready_message">Type above to search tasks or select a label below to filter</string>
+    <string name="labels_showing">Showing tasks with label:</string>
+    <string name="labels_filter_title">Filter by Labels</string>
+    <string name="cd_set_date">Set Date</string>
+    <string name="cd_delete_task">Delete Task</string>
+
+    <!-- Reminder card -->
+    <string name="reminder_subtitle_disabled">Get notified before deadline</string>
+    <string name="reminder_active_tap">Active • Tap to edit</string>
+    <string name="reminder_expired_tap">Expired • Tap to update</string>
+    <string name="reminder_set_time">Set Reminder Time</string>
+    <string name="reminder_subtitle_pending">Tap to set date and time</string>
+    <string name="reminder_subtitle_time">%1$s at %2$s</string>
+    <string name="reminder_missing_permission_one">Missing %1$s permission</string>
+    <string name="reminder_missing_permission_two">Missing %1$s and %2$s permissions</string>
+    <string name="permission_name_notification">notification</string>
+    <string name="permission_name_exact_alarm">exact alarm</string>
+    <string name="reminder_grant_permission_one">Grant %1$s Permission</string>
+    <string name="reminder_grant_permission_two">Grant %1$s &amp; %2$s Permissions</string>
+    <string name="permission_chip_notifications">Notifications</string>
+    <string name="permission_chip_exact_alarms">Exact Alarms</string>
 </resources>
