@@ -17,8 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -26,7 +29,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.navigation.Screen
 import com.myapp.tadu.navigation.screenInBottom
@@ -51,9 +53,11 @@ fun HomeView(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val undoToastManager = remember { UndoToastManager(snackbarHostState, coroutineScope) }
-    val currentScreen by viewModel.currentScreen.collectAsStateWithLifecycle()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute by viewModel.currentRoute.collectAsStateWithLifecycle()
+
+    // The selected bottom tab is UI state. Keep it here, saved across rotation, instead
+    // of in the ViewModel, which does not own navigation.
+    var currentRoute by rememberSaveable { mutableStateOf(Screen.BottomScreen.Today.bRoute) }
+    val currentScreen = screenInBottom.find { it.bRoute == currentRoute } ?: Screen.BottomScreen.Today
 
     val hapticFeedback = LocalHapticFeedback.current
 
@@ -70,38 +74,14 @@ fun HomeView(
         viewModel.setShowBottomSheet(true)
     }
 
-    LaunchedEffect(currentRoute) {
-        currentRoute?.let { route ->
-            if (route != Screen.History.route && route != Screen.Calendar.route) {
-                val screen = screenInBottom.find { it.bRoute == route }
-                if (screen != null) {
-                    viewModel.setCurrentScreen(screen)
-                }
-            }
-        }
-    }
-
     Scaffold(
         bottomBar = {
-            if (currentRoute != null && currentScreen is Screen.BottomScreen) {
-                BottomBar(currentScreen, currentRoute, viewModel)
-            }
+            BottomBar(currentScreen, currentRoute) { route -> currentRoute = route }
         },
         containerColor = MaterialTheme.colorScheme.background,
 
         topBar = {
-            if (currentRoute in setOf(
-                    Screen.BottomScreen.Today.bRoute,
-                    Screen.BottomScreen.Inbox.bRoute,
-                    Screen.BottomScreen.Search.bRoute,
-                    Screen.History.route,
-                    Screen.Calendar.route
-                )
-            ) {
-                (currentScreen as? Screen.BottomScreen)?.let { screen ->
-                    AppBarView(title = screen.title, navController = navController)
-                }
-            }
+            AppBarView(title = currentScreen.title, navController = navController)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {

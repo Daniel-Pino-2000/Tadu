@@ -35,11 +35,10 @@ import androidx.compose.ui.unit.sp
 import com.myapp.tadu.navigation.Screen
 import com.myapp.tadu.navigation.screenInBottom
 import com.myapp.tadu.ui.theme.LocalDynamicColors
-import com.myapp.tadu.view_model.TaskViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun BottomBar(currentScreen: Screen, currentRoute: String, viewModel: TaskViewModel) {
+fun BottomBar(currentScreen: Screen, currentRoute: String, onRouteSelected: (String) -> Unit) {
     if (currentScreen is Screen.BottomScreen.Today ||
         currentScreen is Screen.BottomScreen.Inbox ||
         currentScreen is Screen.BottomScreen.Search) {
@@ -106,7 +105,7 @@ fun BottomBar(currentScreen: Screen, currentRoute: String, viewModel: TaskViewMo
                                     interactionSource = remember { MutableInteractionSource() }
                                 ) {
                                     if (currentRoute != item.bRoute) {
-                                        viewModel.setCurrentRoute(item.bRoute)
+                                        onRouteSelected(item.bRoute)
                                     }
                                 }
                                 .then(
