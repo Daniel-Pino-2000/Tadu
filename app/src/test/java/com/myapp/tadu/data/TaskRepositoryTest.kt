@@ -1,6 +1,7 @@
 package com.myapp.tadu.data
 
 import com.myapp.tadu.data.remote.FakeTaskCloudService
+import com.myapp.tadu.data.remote.Result
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -229,6 +230,34 @@ class TaskRepositoryTest {
         assertTrue(scoped.syncFromCloud())
 
         assertEquals("user-b", dao.snapshot().single().ownerUid)
+    }
+
+    @Test
+    fun `the logout flush only uploads the signed-in account's tasks`(): Unit = runBlocking {
+        dao.addTask(Task(id = 1L, title = "A's task", ownerUid = "user-a"))
+        dao.addTask(Task(id = 2L, title = "B's task", ownerUid = "user-b"))
+        dao.addTask(Task(id = 3L, title = "Unclaimed", ownerUid = ""))
+
+        assertTrue(scoped.flushLocalTasksToCloud() is Result.Success)
+
+        assertEquals(listOf(2L, 3L), cloud.saved.map { it.id })
+        assertTrue(cloud.saved.none { it.ownerUid == "user-a" })
+    }
+
+    @Test
+    fun `a pull never pushes another account's local rows back`(): Unit = runBlocking {
+        dao.addTask(Task(id = 1L, title = "A's task", ownerUid = "user-a", updatedAt = 500L))
+        dao.addTask(Task(id = 2L, title = "B's edit", ownerUid = "user-b", updatedAt = 300L))
+        cloud.remote = listOf(
+            Task(id = 2L, title = "B's older copy", ownerUid = "user-b", updatedAt = 100L)
+        )
+
+        assertTrue(scoped.syncFromCloud())
+
+        // B's newer row wins and is pushed; A's row is neither pushed nor overwritten.
+        assertEquals(listOf(2L), cloud.saved.map { it.id })
+        assertEquals("B's edit", cloud.saved.single().title)
+        assertEquals("A's task", dao.snapshot().first { it.id == 1L }.title)
     }
 
     @Test

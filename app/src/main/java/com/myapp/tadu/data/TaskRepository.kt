@@ -146,9 +146,14 @@ class TaskRepository(
      *   on the same copy instead of pushing each other's version back and forth.
      * - A row that exists only locally is kept and pushed: it never reached the cloud,
      *   or it was written after the snapshot was taken.
+     *
+     * Only the signed-in account's rows take part. A leftover row from another account
+     * on the same device is not compared and not pushed to the cloud.
      */
     private suspend fun mergePulledTasks(remote: List<Task>) {
-        val localById = taskDao.getAllTasksOnce().associateBy { it.id }
+        val localById = taskDao.getAllTasksOnce()
+            .filter { isPushable(it) }
+            .associateBy { it.id }
 
         remote.forEach { remoteTask ->
             val incoming = owned(withIsoDeadline(remoteTask))
@@ -197,15 +202,18 @@ class TaskRepository(
     }
 
     /**
-     * Pushes every local row to Firestore.
+     * Pushes every local row of the signed-in account to Firestore.
      *
      * Sign-out calls this first: a task that only exists in Room would be lost when the
      * local table is erased. Stops at the first failure and returns it, so the caller can
      * keep the local rows instead of clearing them. Writes are sequential to keep the
      * failure easy to report.
+     *
+     * Rows owned by another account are skipped. A row left behind by a failed logout
+     * must not land in the next user's Firestore document.
      */
     suspend fun flushLocalTasksToCloud(): Result<Unit> {
-        taskDao.getAllTasksOnce().forEach { task ->
+        taskDao.getAllTasksOnce().filter { isPushable(it) }.forEach { task ->
             val result = cloudService.saveTask(withIsoDeadline(task))
             if (result is Result.Error) return result
         }
@@ -256,6 +264,15 @@ class TaskRepository(
         val uid = currentUserId() ?: return true
         return task.ownerUid == uid || task.ownerUid.isEmpty()
     }
+
+    /**
+     * True when the row may be sent to Firestore for the signed-in account.
+     *
+     * It is the same rule as [isVisible]: the account's own rows, plus the unowned rows
+     * that [claimLegacyTasks] gives to this account. A row owned by another account stays
+     * on the device and is never uploaded.
+     */
+    private fun isPushable(task: Task): Boolean = isVisible(task)
 
     private fun visible(tasks: Flow<List<Task>>): Flow<List<Task>> =
         tasks.map { list -> list.filter { isVisible(it) } }
