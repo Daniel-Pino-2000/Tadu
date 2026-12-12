@@ -29,6 +29,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The app no longer uses Material 2 components. Swipe to dismiss, the top bar, text
+  fields, cards, dividers, menus, and the remaining icons use Material 3, and the
+  `androidx.compose.material` dependency is gone.
 - The auth, settings, and reminder screens read their text from `strings.xml`, so the
   copy can be translated and changed in one place.
 - The battery prompt is shown once, after a future reminder exists. It explains battery

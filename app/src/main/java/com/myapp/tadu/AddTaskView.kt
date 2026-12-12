@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.Button
-import androidx.compose.material.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,7 +27,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.ButtonDefaults
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -40,8 +37,6 @@ import androidx.compose.material3.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
-import androidx.compose.material.TextField
-import androidx.compose.material.TextFieldDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.focus.FocusRequester
@@ -247,13 +242,16 @@ fun AddTaskView(
                         )
                     )
                 },
-                colors = TextFieldDefaults.textFieldColors(
+                colors = TextFieldDefaults.colors(
                     cursorColor = LocalDynamicColors.current.niceColor,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    backgroundColor = Color.Transparent,
-                    textColor = MaterialTheme.colorScheme.onSurface,
-                    placeholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 modifier = Modifier.focusRequester(focusRequester),
                 keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
@@ -280,13 +278,16 @@ fun AddTaskView(
                         )
                     )
                 },
-                colors = TextFieldDefaults.textFieldColors(
+                colors = TextFieldDefaults.colors(
                     cursorColor = LocalDynamicColors.current.niceColor,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    backgroundColor = Color.Transparent,
-                    textColor = MaterialTheme.colorScheme.onSurface,
-                    placeholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 readOnly = isHistoryMode
             )
@@ -359,12 +360,12 @@ fun AddTaskView(
                         },
                         modifier = Modifier.height(48.dp),
                         colors = ButtonDefaults.buttonColors(
-                            backgroundColor = Color.Transparent,
+                            containerColor = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.error,
-                            disabledBackgroundColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
                             disabledContentColor = Color.Gray
                         ),
-                        elevation = ButtonDefaults.elevation(
+                        elevation = ButtonDefaults.buttonElevation(
                             defaultElevation = 0.dp,
                             pressedElevation = 0.dp,
                             disabledElevation = 0.dp
@@ -397,13 +398,13 @@ fun AddTaskView(
                         enabled = hasDeadline && taskTitle.isNotEmpty(),
                         modifier = Modifier.height(48.dp),
                         colors = ButtonDefaults.buttonColors(
-                            backgroundColor = Color.Transparent,
+                            containerColor = Color.Transparent,
                             contentColor = if (hasDeadline && taskTitle.isNotEmpty())
                                 LocalDynamicColors.current.niceColor else Color.Gray,
-                            disabledBackgroundColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
                             disabledContentColor = Color.Gray
                         ),
-                        elevation = ButtonDefaults.elevation(
+                        elevation = ButtonDefaults.buttonElevation(
                             defaultElevation = 0.dp,
                             pressedElevation = 0.dp,
                             disabledElevation = 0.dp
@@ -477,7 +478,7 @@ fun AddTaskView(
                     enabled = true,
                     modifier = Modifier.size(48.dp),
                     colors = ButtonDefaults.buttonColors(
-                        backgroundColor = buttonColor
+                        containerColor = buttonColor
                     ),
                     shape = RoundedCornerShape(12.dp)
                 ) {
