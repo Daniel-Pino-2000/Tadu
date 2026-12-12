@@ -340,8 +340,6 @@ fun AddTaskView(
                 }
             }
 
-            var addToCalendar by remember { mutableStateOf(false) }
-
             Spacer(modifier = Modifier.height(4.dp))
 
             // Submit button section
@@ -472,10 +470,6 @@ fun AddTaskView(
                                 isCompleted = task?.isCompleted ?: false,
                                 completionDate = task?.completionDate
                             )
-                        }
-
-                        if (addToCalendar && !isHistoryMode) {
-                            addTaskToCalendar(context, taskToSubmit.title, taskToSubmit.deadline)
                         }
 
                         animateDismiss { onSubmit(taskToSubmit) }
