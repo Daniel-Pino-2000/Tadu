@@ -88,9 +88,18 @@ abstract class TaskDao {
     @Query("SELECT COUNT(*) FROM `task-table` WHERE `task-completed` = 1 AND `task-deleted` = 0")
     abstract fun getCompletedTaskCount(): Flow<Int>
 
-    // 1. Get all unique labels (for dropdown/filter options)
-    @Query("SELECT DISTINCT `task-label` FROM `task-table` WHERE `task-deleted` = 0 ORDER BY `task-label`")
-    abstract fun getAllLabels(): Flow<List<String>>
+    // 1. Get all unique labels (for dropdown/filter options). A null uid means "no
+    // scoping", which the unit tests use; unowned rows stay visible until claimed.
+    @Query(
+        "SELECT DISTINCT `task-label` FROM `task-table` WHERE `task-deleted` = 0 " +
+            "AND (:uid IS NULL OR `task-owner` = :uid OR `task-owner` = '') ORDER BY `task-label`"
+    )
+    abstract fun getAllLabels(uid: String?): Flow<List<String>>
+
+    // Gives rows written before the owner column existed to the signed-in user, so an
+    // upgrade does not hide the current user's tasks.
+    @Query("UPDATE `task-table` SET `task-owner` = :uid WHERE `task-owner` = ''")
+    abstract suspend fun claimOrphanTasks(uid: String)
 
     // 2. Get tasks by specific label
     @Query("SELECT * FROM `task-table` WHERE `task-label` = :label AND `task-deleted` = 0")
