@@ -76,6 +76,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The bottom tab bar keeps clear of the system navigation bar, so its icons and labels
+  stay fully visible on gesture and three-button navigation.
+- The cloud-sync message sits above the bottom tab bar instead of covering it.
 - Reminder notifications use a dedicated monochrome status-bar icon instead of the
   launcher icon, take the notification id and tap request code from the task, and open
   the related task when tapped. A tap no longer restarts the app or loses the screen the

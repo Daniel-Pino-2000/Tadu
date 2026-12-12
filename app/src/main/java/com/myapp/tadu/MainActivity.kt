@@ -298,7 +298,10 @@ class MainActivity : ComponentActivity() {
 
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    // Keep the message above the bottom tab bar.
+                    .padding(bottom = 88.dp)
             )
 
             // Show battery optimization dialog when needed (only if logged in)
