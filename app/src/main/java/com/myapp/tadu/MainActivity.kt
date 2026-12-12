@@ -38,6 +38,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.auth.FirebaseAuth
 import com.myapp.tadu.navigation.Navigation
+import com.myapp.tadu.notifications.EXTRA_TASK_ID
+import com.myapp.tadu.notifications.NO_TASK_ID
 import com.myapp.tadu.ui.theme.MyToDoAppTheme
 import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.settings.createSettingsRepository
@@ -46,6 +48,7 @@ import com.myapp.tadu.view_model.SyncState
 import com.myapp.tadu.view_model.SyncViewModel
 import com.myapp.tadu.view_model.SyncViewModelFactory
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -53,10 +56,14 @@ class MainActivity : ComponentActivity() {
     // State for showing battery optimization dialog
     private var showBatteryOptimizationDialog by mutableStateOf(false)
 
+    // A reminder tap names its task here until the Home screen opens the task sheet.
+    private val pendingTaskId = MutableStateFlow<Long?>(null)
+
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        pendingTaskId.value = intent.taskIdOrNull()
 
         setContent {
             // Create settings repository and view model
@@ -67,6 +74,7 @@ class MainActivity : ComponentActivity() {
 
             // Collect the combined settings state
             val settingsState by settingsViewModel.settingsState.collectAsState()
+            val openTaskId by pendingTaskId.collectAsStateWithLifecycle()
 
             // Simplified loading state - single state controls everything
             var showMainContent by remember { mutableStateOf(false) }
@@ -125,7 +133,11 @@ class MainActivity : ComponentActivity() {
                                 )
                             )
                         ) {
-                            MainContent(settingsViewModel)
+                            MainContent(
+                                settingsViewModel = settingsViewModel,
+                                openTaskId = openTaskId,
+                                onOpenTaskHandled = { pendingTaskId.value = null },
+                            )
                         }
                     }
                 }
@@ -163,7 +175,11 @@ class MainActivity : ComponentActivity() {
 
     @RequiresApi(Build.VERSION_CODES.O)
     @Composable
-    private fun MainContent(settingsViewModel: SettingsViewModel) {
+    private fun MainContent(
+        settingsViewModel: SettingsViewModel,
+        openTaskId: Long?,
+        onOpenTaskHandled: () -> Unit,
+    ) {
         val navController = rememberNavController()
         val settingsState by settingsViewModel.settingsState.collectAsState()
 
@@ -264,7 +280,9 @@ class MainActivity : ComponentActivity() {
             Box(modifier = Modifier.fillMaxSize()) {
                 Navigation(
                     navController = navController,
-                    isLoggedIn = isLoggedIn
+                    isLoggedIn = isLoggedIn,
+                    openTaskId = if (isLoggedIn) openTaskId else null,
+                    onOpenTaskHandled = onOpenTaskHandled,
                 )
 
                 if (isLoggedIn && syncState == SyncState.Syncing) {
@@ -336,6 +354,16 @@ class MainActivity : ComponentActivity() {
             true // Not applicable for older versions
         }
     }
+
+    /** A running activity receives the notification tap here instead of a restart. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.taskIdOrNull()?.let { pendingTaskId.value = it }
+    }
+
+    private fun Intent.taskIdOrNull(): Long? =
+        getLongExtra(EXTRA_TASK_ID, NO_TASK_ID).takeIf { it > 0 }
 
     override fun onResume() {
         super.onResume()

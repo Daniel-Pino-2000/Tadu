@@ -20,7 +20,7 @@ class ReminderReceiver : BroadcastReceiver() {
         Log.d("ReminderReceiver", "Received reminder broadcast")
 
         val title = intent?.getStringExtra("TASK_TITLE") ?: return
-        val taskId = intent?.getLongExtra("TASK_ID", -1) ?: -1
+        val taskId = intent?.getLongExtra(EXTRA_TASK_ID, NO_TASK_ID) ?: NO_TASK_ID
         val description = intent?.getStringExtra("TASK_DESCRIPTION") ?: ""
         val reminderText = intent?.getStringExtra("REMINDER_TEXT") ?: ""
 
@@ -51,7 +51,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
 
                 // Show notification if all checks pass
-                showNotification(context, title, description, reminderText)
+                showNotification(context, taskId, title, description, reminderText)
                 Log.d("ReminderReceiver", "Notification shown for task: $title")
 
             } catch (e: Exception) {

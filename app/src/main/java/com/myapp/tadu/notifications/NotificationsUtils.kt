@@ -12,12 +12,13 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.myapp.tadu.MainActivity
 import com.myapp.tadu.R
 
 /**
  * Creates the reminder channel. Channels need API 26 and the manifest still supports
  * API 24, so the call must be guarded: `@RequiresApi` does not stop a call at runtime.
- * The platform ignores repeats, so app start and the notification code both call this.
+ * The platform ignores repeats, and this is the only place that creates the channel.
  */
 fun ensureReminderChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -38,6 +39,7 @@ fun ensureReminderChannel(context: Context) {
 
 fun showNotification(
     context: Context,
+    taskId: Long,
     taskTitle: String,
     taskDescription: String = "",
     reminderText: String = ""
@@ -63,31 +65,32 @@ fun showNotification(
 
         ensureReminderChannel(context)
 
-        // Intent to open MainActivity when tapped
-        val intent = try {
-            Intent(context, Class.forName("com.myapp.tadu.MainActivity")).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            }
-        } catch (e: ClassNotFoundException) {
-            Log.e("NotificationUtils", "MainActivity class not found", e)
-            return
+        // The task id travels with the tap so MainActivity can open that task. CLEAR_TOP
+        // with SINGLE_TOP delivers the intent to the running activity instead of
+        // rebuilding the whole task stack.
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_TASK_ID, taskId)
         }
 
+        val notificationId = reminderIdFor(taskId)
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            notificationId,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         // Improved notification text content
         val (notificationTitle, contentText, expandedText) = buildNotificationText(
-            taskTitle, taskDescription, reminderText
+            taskTitle, taskDescription, reminderText, context.getString(R.string.notification_tap_to_open)
         )
 
         // Build notification
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher) // Use dedicated notification icon
+            .setSmallIcon(R.drawable.ic_stat_reminder)
             .setContentTitle(notificationTitle)
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
@@ -101,8 +104,8 @@ fun showNotification(
             .setShowWhen(true)
             .build()
 
-        // Use unique ID to avoid overwriting other notifications
-        val notificationId = System.currentTimeMillis().toInt()
+        // The task id is the notification id, so a second reminder for the same task
+        // updates its notification and each task keeps a stable id that can be cancelled.
         notificationManager.notify(notificationId, notification)
 
         Log.d(
@@ -124,7 +127,8 @@ fun showNotification(
 private fun buildNotificationText(
     taskTitle: String,
     taskDescription: String,
-    reminderText: String
+    reminderText: String,
+    tapHint: String,
 ): Triple<String, String, String> {
     // Always include task title in the notification title
     val title = "Task Reminder: $taskTitle"
@@ -154,7 +158,7 @@ private fun buildNotificationText(
         }
 
         if (isNotEmpty()) append("\n\n")
-        append("Tap to open your to-do list")
+        append(tapHint)
     }
 
     return Triple(title, contentText, expandedText)
