@@ -15,6 +15,7 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - December 2026 audit report (`docs/AUDIT-2026-12.md`) that verifies the open issues
   against the code and lists the remaining house-rule gaps.
 - Ready-to-file issue backlog for the audit findings (`docs/AUDIT-2026-12-ISSUES.md`).
+- Device tests for swipes, the task sheet, logout navigation, and the database upgrade.
 - JVM tests for `TaskRepository` and `TaskViewModel`, with in-memory fakes for the task
   DAO, the cloud service, and the reminder scheduler.
 - GitHub issue templates, pull request template, CODEOWNERS, and Dependabot config.
@@ -74,11 +75,25 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Removed the unused `READ_CALENDAR`, `WRITE_CALENDAR`, and `WAKE_LOCK` permissions.
 - The reminder channel name and description come from `strings.xml`, and one function
   creates the channel.
-- The app can rotate: `MainActivity` no longer locks itself to portrait.
 - TalkBack announces the add-task, overflow, and delete-history buttons.
 
 ### Fixed
 
+- A task is deleted or rescheduled only after a swipe across 60% of the row. The
+  Material 3 migration had lowered that to 56 dp, so scrolling could delete tasks.
+- The save button in the task sheet shows its icon again, and the priority, deadline, and
+  label buttons are back to their previous width.
+- Opening Settings after logging out and in again no longer jumps to the login screen.
+- The app is locked to portrait again, and a theme or font change while a task is open no
+  longer erases the text that was typed.
+- A reminder that was already opened does not open its task again when the activity is
+  recreated.
+- A task deleted for good on one device is no longer uploaded again by another device.
+  Each row records the version the cloud confirmed (Room version 4, migration 3 → 4).
+- Logging out uploads only the tasks the cloud does not have yet, so a long history no
+  longer times out the logout.
+- The label list follows the signed-in account after an account change.
+- The Task History title is readable in dark mode.
 - The bottom tab bar keeps clear of the system navigation bar, so its icons and labels
   stay fully visible on gesture and three-button navigation.
 - The cloud-sync message sits above the bottom tab bar instead of covering it.

@@ -11,5 +11,13 @@ import com.myapp.tadu.data.Task
 interface TaskCloudService {
     suspend fun saveTask(task: Task): Result<Unit>
     suspend fun deleteTask(task: Task): Result<Unit>
-    suspend fun getAllTasks(): Result<List<Task>>
+    suspend fun getAllTasks(): Result<CloudSnapshot>
 }
+
+/**
+ * The tasks read from the cloud.
+ *
+ * [isComplete] is false when the device was offline and the answer came from Firestore's
+ * local cache. A task missing from such a list may still exist, so it must not be deleted.
+ */
+data class CloudSnapshot(val tasks: List<Task>, val isComplete: Boolean)

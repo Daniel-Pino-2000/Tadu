@@ -38,6 +38,14 @@ class TaskViewModel(
     var taskReminderTime: Long? by mutableStateOf(0L)
     var taskReminderText: String? by mutableStateOf("")
 
+    /** Id of the task the open form was filled from, or null when no form is loaded. */
+    var loadedFormId: Long? = null
+        private set
+
+    fun onFormLoaded(id: Long) {
+        loadedFormId = id
+    }
+
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState
 
@@ -97,6 +105,7 @@ class TaskViewModel(
         taskReminderTime = null
         taskReminderText = null
         taskHasBeenChanged = false
+        loadedFormId = null
     }
 
     fun resetUiState() {
@@ -215,6 +224,7 @@ class TaskViewModel(
 
 
     fun setShowBottomSheet(show: Boolean) {
+        if (!show) loadedFormId = null
         _uiState.value = _uiState.value.copy(showBottomSheet = show)
     }
 

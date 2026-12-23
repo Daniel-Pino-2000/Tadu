@@ -35,6 +35,11 @@ abstract class TaskDao {
     @Query("UPDATE `task-table` SET `task-deadline` = :deadline WHERE id = :id")
     abstract suspend fun updateDeadline(id: Long, deadline: String)
 
+    // Records which version of the row the cloud holds. It is not an edit, so the write
+    // time stays the same.
+    @Query("UPDATE `task-table` SET `task-cloud-version` = :version WHERE id = :id")
+    abstract suspend fun markInCloud(id: Long, version: Long)
+
     @Update
     abstract suspend fun updateATask(taskEntity: Task)
 

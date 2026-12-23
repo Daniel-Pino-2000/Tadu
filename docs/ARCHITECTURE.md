@@ -101,6 +101,9 @@ and are quoted in DAO queries.
 | `label` | `String` | User-defined label |
 | `reminderTime` | `Long?` | Epoch millis for the alarm |
 | `reminderText` | `String?` | Custom reminder text |
+| `ownerUid` | `String` | Account that owns the row |
+| `updatedAt` | `Long` | Last write time; the newest copy wins a merge |
+| `cloudVersion` | `Long?` | `updatedAt` value confirmed in Firestore; local only |
 
 ### Firestore layout
 
@@ -158,9 +161,9 @@ These are deliberate starting points for future improvements, not blockers:
    `updatedAt` field. An outbox table plus WorkManager would make sync durable.
 2. **Mutable `Task` model.** The entity uses `var` properties. Prefer immutable `val`
    properties with `copy()` to reduce accidental shared-state bugs.
-3. **Full-pull sync.** `syncFromCloud()` upserts remote tasks but does not remove local
-   tasks deleted remotely, and it has no tombstones. Add `updatedAt`/`deletedAt` and a
-   merge strategy.
+3. **Full-pull sync.** Every pull reads all task documents. The merge uses `updatedAt`
+   and `cloudVersion` (the write time the cloud confirmed) to order edits and to detect
+   permanent deletes, but it does not read only the changes since the last pull.
 4. **Long task IDs derived from UUID bits.** IDs are generated with
    `UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE`. Collisions are unlikely
    but not impossible; a string UUID would remove the risk.

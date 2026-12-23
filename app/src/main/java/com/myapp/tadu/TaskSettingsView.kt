@@ -83,10 +83,8 @@ fun SettingsScreen(
     // Logout states
     val logoutLoading by authViewModel.logoutLoading.collectAsStateWithLifecycle()
     val logoutError by authViewModel.logoutError.collectAsStateWithLifecycle()
-    val loggedOut by authViewModel.loggedOut.collectAsStateWithLifecycle()
 
     // Delete account states
-    val accountDeleted by authViewModel.accountDeleted.collectAsStateWithLifecycle()
     val deleteAccountError by authViewModel.deleteAccountError.collectAsStateWithLifecycle()
     val deleteAccountLoading by authViewModel.deleteAccountLoading.collectAsStateWithLifecycle()
 
@@ -162,46 +160,8 @@ fun SettingsScreen(
         authViewModel.loadCurrentUser()
     }
 
-    // The logout sequence ends here, not on the tap: the ViewModel first uploads the
-    // local tasks and only then signs out and clears them. A failure keeps this screen.
-    DisposableEffect(loggedOut) {
-        if (loggedOut) {
-            authViewModel.clearLoggedOut()
-            try {
-                navController.navigate("login") {
-                    popUpTo(0) { inclusive = true }
-                    launchSingleTop = true
-                }
-            } catch (e: Exception) {
-                android.util.Log.e("SettingsScreen", "Navigation error after logout", e)
-            }
-        }
-
-        onDispose { }
-    }
-
-    // React to accountDeleted immediately, before the screen draws again.
-    DisposableEffect(accountDeleted) {
-        if (accountDeleted) {
-            // Clear the flag immediately
-            authViewModel.clearAccountDeleted()
-
-            // Navigate to login with complete stack clear
-            try {
-                navController.navigate("login") {
-                    // Clear all back stack
-                    popUpTo(0) { inclusive = true }
-                    // Prevent multiple instances
-                    launchSingleTop = true
-                }
-            } catch (e: Exception) {
-                // If navigation fails, we're already on login or there's an issue
-                android.util.Log.e("SettingsScreen", "Navigation error after account deletion", e)
-            }
-        }
-
-        onDispose { }
-    }
+    // Leaving this screen after a logout or an account deletion is not handled here. The
+    // session ends first, and the NavHost swaps its start destination to the login screen.
 
     Column(
         modifier = Modifier
