@@ -48,11 +48,15 @@ class FirestoreTaskCloudService(
         }
     }
 
-    override suspend fun getAllTasks(): Result<List<Task>> {
+    override suspend fun getAllTasks(): Result<CloudSnapshot> {
         val collection = userTasksCollection()
             ?: return Result.Error(IllegalStateException(NO_USER))
         return attempt("Failed to read tasks") {
-            collection.get().await().documents.mapNotNull { it.toObject(Task::class.java) }
+            val snapshot = collection.get().await()
+            CloudSnapshot(
+                tasks = snapshot.documents.mapNotNull { it.toObject(Task::class.java) },
+                isComplete = !snapshot.metadata.isFromCache,
+            )
         }
     }
 

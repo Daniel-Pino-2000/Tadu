@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Task::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class TaskDatabase : RoomDatabase() {
@@ -37,6 +37,16 @@ abstract class TaskDatabase : RoomDatabase() {
                 db.execSQL(
                     "ALTER TABLE `task-table` ADD COLUMN `task-updated-at` INTEGER NOT NULL DEFAULT 0"
                 )
+            }
+        }
+
+        /**
+         * Adds the last write time confirmed in the cloud. Existing rows start as `null`,
+         * "not confirmed", so the first pull uploads or matches them and deletes nothing.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `task-table` ADD COLUMN `task-cloud-version` INTEGER")
             }
         }
     }

@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -96,8 +97,8 @@ fun AddTaskView(
     val allowDismiss = remember { mutableStateOf(false) }
 
     // Reminder state management
-    var reminderTime by remember { mutableStateOf<Long?>(null) }
-    var reminderText by remember { mutableStateOf<String?>(null) }
+    var reminderTime by rememberSaveable { mutableStateOf<Long?>(null) }
+    var reminderText by rememberSaveable { mutableStateOf<String?>(null) }
 
     // We can't reference sheetState inside its own initializer, so we use a flag
     // to trigger a re-expand via LaunchedEffect after confirmValueChange blocks a hide.
@@ -148,9 +149,14 @@ fun AddTaskView(
 
     // Initialize form fields based on whether we're editing an existing task or creating a new one.
     // The row is null when the task was deleted while the sheet was open.
-    val task by viewModel.getTaskById(id).collectAsStateWithLifecycle(initialValue = null)
+    val taskFlow = remember(id) { viewModel.getTaskById(id) }
+    val task by taskFlow.collectAsStateWithLifecycle(initialValue = null)
 
     LaunchedEffect(id, task) {
+        // Fill the form once per opened task. A cloud pull can rewrite the row and a
+        // configuration change restarts this effect; neither may erase what was typed.
+        if (viewModel.loadedFormId == id) return@LaunchedEffect
+
         val existing = task
         if (id != 0L && existing != null) {
             viewModel.populateFieldsWithTask(existing)
@@ -166,6 +172,7 @@ fun AddTaskView(
                     )
                 }
             } else null
+            viewModel.onFormLoaded(id)
         } else if (id == 0L) {
             if (viewModel.taskDeadline.isEmpty()) {
                 viewModel.resetFormFields()
@@ -178,6 +185,7 @@ fun AddTaskView(
             viewModel.taskHasBeenChanged = false
             reminderTime = null
             reminderText = null
+            viewModel.onFormLoaded(id)
         }
     }
 
@@ -485,6 +493,9 @@ fun AddTaskView(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = buttonColor
                     ),
+                    // The Material 3 default padding is 24 dp per side, which leaves no
+                    // room for the icon in a 48 dp button.
+                    contentPadding = PaddingValues(0.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(

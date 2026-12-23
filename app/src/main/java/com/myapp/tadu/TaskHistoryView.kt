@@ -74,7 +74,7 @@ fun TaskHistoryView(viewModel: TaskViewModel, settingsViewModel: SettingsViewMod
                 title = {
                     Text(
                         text = stringResource(R.string.history_title),
-                        color = colorResource(id = R.color.black),
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge, // Larger and bolder by default
                         modifier = Modifier.padding(start = 8.dp)
                     )

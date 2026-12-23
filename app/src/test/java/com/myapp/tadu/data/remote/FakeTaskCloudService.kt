@@ -12,6 +12,9 @@ class FakeTaskCloudService : TaskCloudService {
 
     var failWrites = false
     var failReads = false
+
+    /** When true, reads answer from the cache, so a missing task proves nothing. */
+    var offline = false
     var readCalls = 0
 
     /** When set, a read waits here, so a test can act while the pull is in flight. */
@@ -33,10 +36,10 @@ class FakeTaskCloudService : TaskCloudService {
         return Result.Success(Unit)
     }
 
-    override suspend fun getAllTasks(): Result<List<Task>> {
+    override suspend fun getAllTasks(): Result<CloudSnapshot> {
         readCalls++
         readGate?.await()
         if (failReads) return Result.Error(IllegalStateException("cloud read failed"))
-        return Result.Success(remote)
+        return Result.Success(CloudSnapshot(remote, isComplete = !offline))
     }
 }

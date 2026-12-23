@@ -61,7 +61,11 @@ object Graph {
             TaskDatabase::class.java,
             "todolist.db"
         )
-            .addMigrations(TaskDatabase.MIGRATION_1_2, TaskDatabase.MIGRATION_2_3)
+            .addMigrations(
+                TaskDatabase.MIGRATION_1_2,
+                TaskDatabase.MIGRATION_2_3,
+                TaskDatabase.MIGRATION_3_4,
+            )
             .build()
 
         reminderScheduler = AndroidReminderScheduler(context)

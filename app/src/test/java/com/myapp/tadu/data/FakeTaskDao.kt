@@ -101,11 +101,20 @@ class FakeTaskDao : TaskDao() {
     }
 
     override suspend fun updateATask(taskEntity: Task) {
-        notUsed()
+        if (!tasks.containsKey(taskEntity.id)) return
+        tasks[taskEntity.id] = taskEntity
+        publish()
     }
 
     override suspend fun deleteATask(taskEntity: Task) {
-        notUsed()
+        tasks.remove(taskEntity.id)
+        publish()
+    }
+
+    override suspend fun markInCloud(id: Long, version: Long) {
+        val task = tasks[id] ?: return
+        tasks[id] = task.copy(cloudVersion = version)
+        publish()
     }
 
     override suspend fun softDeleteTask(id: Long, timestamp: Long) {

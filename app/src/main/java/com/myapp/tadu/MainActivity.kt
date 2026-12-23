@@ -65,7 +65,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        pendingTaskId.value = intent.taskIdOrNull()
+        // A recreated activity gets its old intent again. Use the saved state then, so a
+        // reminder that was already opened does not open its task a second time.
+        pendingTaskId.value = if (savedInstanceState == null) {
+            intent.taskIdOrNull()
+        } else {
+            savedInstanceState.getLong(STATE_PENDING_TASK_ID, NO_TASK_ID).takeIf { it > 0 }
+        }
 
         setContent {
             // The activity keeps one SettingsViewModel across configuration changes, so a
@@ -354,6 +360,16 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.taskIdOrNull()?.let { pendingTaskId.value = it }
+    }
+
+    /** Keeps a tap that is still waiting, for example while the login screen is open. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(STATE_PENDING_TASK_ID, pendingTaskId.value ?: NO_TASK_ID)
+    }
+
+    private companion object {
+        const val STATE_PENDING_TASK_ID = "pending_task_id"
     }
 
     private fun Intent.taskIdOrNull(): Long? =
