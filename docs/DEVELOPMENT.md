@@ -4,14 +4,25 @@
 
 | Tool | Version |
 | --- | --- |
-| JDK | 17 (required by AGP 8.10; JDK 21 also works) |
-| Gradle | 8.11.1 (via wrapper) |
-| Android Gradle Plugin | 8.10.0 |
-| Kotlin | 2.0.21 |
+| JDK | 17 (minimum for AGP 9.4; JDK 21 also works) |
+| Gradle | 9.6.1 (via wrapper) |
+| Android Gradle Plugin | 9.4.1 |
+| Kotlin | 2.5.0 (KSP 2.3.15) |
 | compileSdk / targetSdk | 35 |
 | minSdk | 24 |
 | Java API desugaring | core library desugaring via `desugar_jdk_libs` 2.1.5 (`java.time` on API 24/25) |
-| Android Studio | Meerkat Feature Drop (2024.3.2) or newer recommended |
+| Android Studio | Quail 4 (2026.1.4) or newer; older versions cannot sync AGP 9.4 |
+
+AGP, Gradle, and Kotlin have to be upgraded together. Kotlin 2.5.0 supports Gradle 8.14 to
+9.8.1 and AGP 8.8.2 to 9.4.1, and AGP 9.4 needs Gradle 9.6.0 or newer. Check the
+[Kotlin table](https://kotlinlang.org/docs/gradle-configure-project.html) and the
+[AGP table](https://developer.android.com/build/releases/about-agp) before changing one of
+them. When Kotlin is too new for the R8 bundled in AGP, builds still pass but print
+"An error occurred when parsing kotlin metadata" warnings.
+
+AGP compiles Kotlin itself (built-in Kotlin), so `app/build.gradle.kts` does not apply
+`org.jetbrains.kotlin.android`. The root build file still declares that plugin with
+`apply false`, because that is what sets the Kotlin version.
 
 Use the Gradle wrapper (`./gradlew`) so everyone builds with the same Gradle version.
 Do not commit `local.properties`; Android Studio generates it with your SDK path. On a

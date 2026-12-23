@@ -62,6 +62,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Android Auto Backup is off. Task data and Firebase auth state are excluded from cloud
   backup and device transfer.
 - CI now builds the release variant as well as the debug one.
+- Upgraded the build to AGP 9.4.1 and Gradle 9.6.1, which support Kotlin 2.5. Builds no
+  longer print Kotlin metadata warnings. Android Studio Quail 4 (2026.1.4) or newer is
+  needed to open the project.
 - Consolidated all dependency versions into the Gradle version catalog.
 - Migrated Room's annotation processor from kapt to KSP.
 - Enabled Gradle parallel builds, build caching, and configuration cache.
