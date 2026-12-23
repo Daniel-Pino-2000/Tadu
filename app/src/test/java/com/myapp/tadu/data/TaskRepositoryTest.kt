@@ -269,4 +269,72 @@ class TaskRepositoryTest {
         assertEquals("2026-11-21", dao.snapshot().single().deadline)
         assertEquals("2026-11-21", cloud.saved.single().deadline)
     }
+
+    @Test
+    fun `a task deleted for good on another device is not uploaded again`(): Unit = runBlocking {
+        cloud.remote = listOf(Task(id = 1L, title = "Old history", updatedAt = 10L))
+        repository.syncFromCloud()
+
+        cloud.remote = emptyList()
+        assertTrue(repository.syncFromCloud())
+
+        assertTrue(dao.snapshot().isEmpty())
+        assertTrue(cloud.saved.isEmpty())
+    }
+
+    @Test
+    fun `an offline pull never deletes a local task`(): Unit = runBlocking {
+        cloud.remote = listOf(Task(id = 1L, title = "Keep me", updatedAt = 10L))
+        repository.syncFromCloud()
+
+        cloud.remote = emptyList()
+        cloud.offline = true
+        repository.syncFromCloud()
+
+        assertEquals("Keep me", dao.snapshot().single().title)
+    }
+
+    @Test
+    fun `an unsynced edit survives a delete on another device`(): Unit = runBlocking {
+        cloud.remote = listOf(Task(id = 1L, title = "Before", updatedAt = 10L))
+        repository.syncFromCloud()
+        cloud.failWrites = true
+        repository.updateATask(Task(id = 1L, title = "After"))
+        cloud.failWrites = false
+
+        cloud.remote = emptyList()
+        repository.syncFromCloud()
+
+        assertEquals("After", dao.snapshot().single().title)
+        assertEquals(listOf("After"), cloud.saved.map { it.title })
+    }
+
+    @Test
+    fun `the logout flush skips tasks the cloud already has`(): Unit = runBlocking {
+        repository.addTask(Task(title = "Synced"))
+        cloud.saved.clear()
+
+        assertTrue(repository.flushLocalTasksToCloud() is Result.Success)
+
+        assertTrue(cloud.saved.isEmpty())
+    }
+
+    @Test
+    fun `labels follow the account that is signed in when the screen reads them`(): Unit = runBlocking {
+        var uid = "user-a"
+        val switching = TaskRepository(
+            dao,
+            cloud,
+            CoroutineScope(Dispatchers.Unconfined),
+            currentUserId = { uid },
+        )
+        val labels = switching.getAllLabels()
+        dao.addTask(Task(id = 1L, label = "Work", ownerUid = "user-a"))
+        dao.addTask(Task(id = 2L, label = "Home", ownerUid = "user-b"))
+        assertEquals(listOf("Work"), labels.first())
+
+        uid = "user-b"
+
+        assertEquals(listOf("Home"), labels.first())
+    }
 }

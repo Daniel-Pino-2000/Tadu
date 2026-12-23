@@ -3,6 +3,7 @@ package com.myapp.tadu.data
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.google.firebase.firestore.Exclude
 import java.util.Date
 
 @Entity(tableName = "task-table")
@@ -48,5 +49,13 @@ data class Task(
     // Time of the last local or remote write. The newest copy wins when two devices
     // changed the same task. `0` means the row was written before this column existed.
     @ColumnInfo(name = "task-updated-at", defaultValue = "0")
-    var updatedAt: Long = 0L
+    var updatedAt: Long = 0L,
+
+    // The updatedAt value the cloud is known to hold, or null when the row was never
+    // confirmed there. It is local bookkeeping, so it is not sent to Firestore. Equal to
+    // updatedAt means "nothing to upload"; a row like that which is missing from the
+    // cloud was deleted on another device.
+    @get:Exclude
+    @ColumnInfo(name = "task-cloud-version")
+    val cloudVersion: Long? = null
 )
