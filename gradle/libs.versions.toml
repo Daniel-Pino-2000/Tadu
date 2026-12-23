@@ -1,6 +1,6 @@
 [versions]
 # Build tooling
-agp = "8.13.2"
+agp = "9.4.1"
 kotlin = "2.5.0"
 ksp = "2.3.15"
 googleServices = "4.6.0"

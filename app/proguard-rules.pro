@@ -11,6 +11,12 @@
 }
 -keep class com.myapp.tadu.data.remote.User { *; }
 
+# Firebase creates its component registrars by reflection. Since AGP 9, R8 no longer keeps
+# the default constructor of a class unless the rule names it, and Firebase's own rule doesn't.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    void <init>();
+}
+
 # Keep annotations and generic signatures used by reflection-based libraries.
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
