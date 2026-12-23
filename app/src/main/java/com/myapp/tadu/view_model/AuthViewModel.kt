@@ -67,9 +67,6 @@ class AuthViewModel(
         )
 
     // ---------- DELETE ACCOUNT ----------
-    private val _accountDeleted = MutableStateFlow(false)
-    val accountDeleted: StateFlow<Boolean> = _accountDeleted
-
     private val _deleteAccountLoading = MutableStateFlow(false)
     val deleteAccountLoading: StateFlow<Boolean> = _deleteAccountLoading
 
@@ -129,9 +126,6 @@ class AuthViewModel(
     private val _logoutError = MutableStateFlow<LogoutError?>(null)
     val logoutError: StateFlow<LogoutError?> = _logoutError
 
-    private val _loggedOut = MutableStateFlow(false)
-    val loggedOut: StateFlow<Boolean> = _loggedOut
-
     /**
      * Logout the current user.
      *
@@ -153,7 +147,6 @@ class AuthViewModel(
                     // Clear previous auth result
                     _authResult.value = null
                     _logoutLoading.value = false
-                    _loggedOut.value = true
                 }
                 is SignOutOutcome.TasksNotSynced -> {
                     _logoutLoading.value = false
@@ -170,11 +163,6 @@ class AuthViewModel(
     /** Clear the error shown in the logout dialog. */
     fun clearLogoutError() {
         _logoutError.value = null
-    }
-
-    /** Clear the flag that asks the UI to leave the screen after a logout. */
-    fun clearLoggedOut() {
-        _loggedOut.value = false
     }
 
     /**
@@ -226,7 +214,6 @@ class AuthViewModel(
 
                     // The auth user is gone, so start from a clean state.
                     _authResult.value = null
-                    _accountDeleted.value = true
                 }
 
                 is DeleteAccountOutcome.Failed -> {
@@ -243,13 +230,6 @@ class AuthViewModel(
      */
     fun clearDeleteAccountError() {
         _deleteAccountError.value = null
-    }
-
-    /**
-     * Clear account deleted flag
-     */
-    fun clearAccountDeleted() {
-        _accountDeleted.value = false
     }
 }
 /** Why a logout request stopped before the local data was cleared. */

@@ -952,6 +952,9 @@ private fun TaskList(
     }
 }
 
+/** Share of the row width a swipe must cover before it deletes or reschedules a task. */
+private const val SWIPE_THRESHOLD_FRACTION = 0.6f
+
 // Update SwipeableTaskItem to accept modifier
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -999,7 +1002,10 @@ private fun SwipeableTaskItem(
                 }
                 else -> false
             }
-        }
+        },
+        // Material 3 defaults to 56 dp, so a small sideways move while scrolling would
+        // delete a task. Ask for most of the row width instead.
+        positionalThreshold = { totalDistance -> totalDistance * SWIPE_THRESHOLD_FRACTION },
     )
 
     LaunchedEffect(shouldResetDismissState) {

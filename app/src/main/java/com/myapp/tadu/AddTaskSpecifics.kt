@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -167,6 +168,9 @@ fun ScrollableRow(viewModel: TaskViewModel, isHistoryMode: Boolean) {
     }
 }
 
+/** Tighter than the Material 3 default of 24 dp, so more of the row fits on screen. */
+private val FormChipPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun DeadlinePickerButton(
@@ -198,7 +202,8 @@ fun DeadlinePickerButton(
             containerColor = Color.Transparent,
             contentColor = LocalDynamicColors.current.niceColor,
             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-        )
+        ),
+        contentPadding = FormChipPadding
     ) {
         Icon(Icons.Default.Alarm, contentDescription = null, tint = LocalDynamicColors.current.niceColor)
         Spacer(modifier = Modifier.width(4.dp))
@@ -272,7 +277,8 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
                 containerColor = Color.Transparent,
                 contentColor = LocalDynamicColors.current.niceColor,
                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            )
+            ),
+            contentPadding = FormChipPadding
         ) {
             Icon(Icons.Default.Flag, contentDescription = null, tint = iconTint)
             Spacer(modifier = Modifier.width(4.dp))
@@ -494,7 +500,8 @@ fun LabelButton(
                 containerColor = Color.Transparent,
                 contentColor = LocalDynamicColors.current.niceColor,
                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            )
+            ),
+            contentPadding = FormChipPadding
         ) {
             Icon(
                 imageVector = Icons.Default.Label,
