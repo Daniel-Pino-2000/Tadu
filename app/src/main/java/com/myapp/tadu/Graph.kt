@@ -56,7 +56,7 @@ object Graph {
         )
     }
 
-    /** The current date for the screens. It changes at midnight and with the system clock. */
+    /** The current date and time for the screens. They also follow a system clock change. */
     val currentDate by lazy { CurrentDate(changes = appContext.systemDateChanges()) }
 
     fun provide(context: Context) {

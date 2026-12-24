@@ -73,6 +73,10 @@
     <string name="reminder_empty_subtitle">Tasks with reminders will appear here</string>
     <string name="reminder_expired">Expired</string>
     <string name="reminder_now">Now</string>
+    <!-- Time left before a reminder, with a short unit: minutes, hours, days -->
+    <string name="reminder_minutes_left">%1$dm</string>
+    <string name="reminder_hours_left">%1$dh</string>
+    <string name="reminder_days_left">%1$dd</string>
     <string name="reminder_set_title">Set Reminder</string>
     <string name="reminder_update_title">Update Reminder</string>
     <string name="reminder_clear">Clear</string>

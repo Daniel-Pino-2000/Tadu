@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.ui.theme.getCommonAccentColors
+import java.time.Instant
 
 enum class ReminderState {
     DISABLED,           // User has disabled reminders
@@ -49,6 +50,7 @@ enum class ReminderState {
 @Composable
 fun ReminderSection(
     settingsViewModel: SettingsViewModel,
+    now: Instant,
     modifier: Modifier = Modifier,
     initialReminder: Long? = null,
     onReminderChanged: (Long?, String?) -> Unit,
@@ -144,7 +146,7 @@ fun ReminderSection(
     }
 
     // Determine current reminder state
-    val reminderState by remember(reminderConfig, hasNotificationPermission, hasExactAlarmPermission) {
+    val reminderState by remember(reminderConfig, now, hasNotificationPermission, hasExactAlarmPermission) {
         derivedStateOf {
             when {
                 !reminderConfig.enabled -> ReminderState.DISABLED
@@ -155,7 +157,7 @@ fun ReminderSection(
                         ReminderState.PERMISSION_DENIED
                     }
                 }
-                System.currentTimeMillis() > reminderConfig.dateTime.timestamp -> ReminderState.EXPIRED
+                isReminderExpired(reminderConfig.dateTime.timestamp, now) -> ReminderState.EXPIRED
                 !hasNotificationPermission || !hasExactAlarmPermission -> ReminderState.PERMISSION_DENIED
                 else -> ReminderState.ACTIVE
             }

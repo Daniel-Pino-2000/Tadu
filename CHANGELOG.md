@@ -79,6 +79,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Reminders screen counts down and marks a reminder as expired while it stays open. The
+  reminder card in the task sheet does the same.
 - The calendar month grid marks the days that have tasks again, and screen readers hear
   the count.
 - Reminders no longer show task text on a lock screen that hides sensitive content. It says

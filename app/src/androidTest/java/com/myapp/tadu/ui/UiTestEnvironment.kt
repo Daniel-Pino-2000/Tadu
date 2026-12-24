@@ -70,9 +70,9 @@ class UiTestEnvironment(
 
     fun insert(vararg tasks: Task): List<Task> = runBlocking { tasks.map { repository.addTask(it) } }
 
-    /** Moves the app's clock, as if the app stayed open for [days] days. */
-    fun moveClockByDays(days: Long) {
-        clockOffset.value = Duration.ofDays(days)
+    /** Sets how far the app's clock is ahead, as if the app stayed open for [time]. */
+    fun moveClockBy(time: Duration) {
+        clockOffset.value = time
     }
 
     fun allTasks(): List<Task> = runBlocking { repository.getTasks().first() }

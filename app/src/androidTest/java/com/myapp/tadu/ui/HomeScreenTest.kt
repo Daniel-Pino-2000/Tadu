@@ -30,6 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Duration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -141,7 +142,7 @@ class HomeScreenTest {
         waitForText(dateHeader(today))
         compose.onAllNodesWithText("Call the bank").assertCountEquals(0)
 
-        env.moveClockByDays(1)
+        env.moveClockBy(Duration.ofDays(1))
 
         waitForText("Call the bank")
         waitForText(dateHeader(tomorrow))

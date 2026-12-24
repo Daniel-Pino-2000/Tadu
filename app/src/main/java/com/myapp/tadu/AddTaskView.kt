@@ -311,8 +311,10 @@ fun AddTaskView(
 
             // Reminder Section
             if (!isHistoryMode) {
+                val now by viewModel.now.collectAsStateWithLifecycle()
                 ReminderSection(
                     settingsViewModel,
+                    now = now,
                     initialReminder = reminderTime,
                     onReminderChanged = { newReminderTime, newReminderText ->
                         reminderTime = newReminderTime
