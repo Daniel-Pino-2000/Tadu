@@ -63,6 +63,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.myapp.tadu.ui.theme.LocalDynamicColors
 import com.myapp.tadu.view_model.TaskViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -258,7 +259,7 @@ fun ModernLabel(
     ) {
         Text(
             text = text,
-            color = MaterialTheme.colorScheme.primary, // Accent color text
+            color = LocalDynamicColors.current.niceColor, // Accent color text
             fontSize = 9.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -293,9 +294,9 @@ fun DeadlineItem(task: Task, currentRoute: String, today: LocalDate) {
     }
 
     val iconColor = when (dateStatus) {
-        DateStatus.TODAY -> colorResource(id = R.color.blue_today)
-        DateStatus.PAST, DateStatus.YESTERDAY -> colorResource(id = R.color.red_yesterday)
-        DateStatus.FUTURE, DateStatus.TOMORROW -> colorResource(id = R.color.green_tomorrow)
+        DateStatus.TODAY -> LocalDynamicColors.current.blueToday
+        DateStatus.PAST, DateStatus.YESTERDAY -> LocalDynamicColors.current.redYesterday
+        DateStatus.FUTURE, DateStatus.TOMORROW -> LocalDynamicColors.current.greenTomorrow
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
