@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.myapp.tadu.data.DeleteAccountError
 import com.myapp.tadu.ui.theme.LocalDynamicColors
+import com.myapp.tadu.ui.theme.contentColorOn
 import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
@@ -697,7 +698,7 @@ private fun UserProfileSection(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(LocalDynamicColors.current.niceColor),
                 contentAlignment = Alignment.Center
             ) {
                 // Show first letter of name or default icon
@@ -705,14 +706,14 @@ private fun UserProfileSection(
                     Text(
                         text = userName.first().uppercase(),
                         style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = LocalDynamicColors.current.onAccent,
                         fontWeight = FontWeight.Bold
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = stringResource(R.string.settings_user_profile),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = LocalDynamicColors.current.onAccent,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -911,7 +912,7 @@ private fun SettingsItem(
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                    LocalDynamicColors.current.niceColor.copy(alpha = 0.1f),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -970,7 +971,7 @@ private fun SettingsSwitchItem(
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(
-                    MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 0.1f else 0.05f),
+                    LocalDynamicColors.current.niceColor.copy(alpha = if (enabled) 0.1f else 0.05f),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -1187,7 +1188,7 @@ private fun ColorOption(
         contentAlignment = Alignment.Center
     ) {
         if (isSelected) {
-            // Selected state - full color background with white check
+            // Selected state - full color background with a check that is readable on it
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1197,7 +1198,7 @@ private fun ColorOption(
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = stringResource(R.string.settings_selected),
-                    tint = Color.White,
+                    tint = contentColorOn(color),
                     modifier = Modifier.size(24.dp)
                 )
             }

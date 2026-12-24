@@ -4,11 +4,11 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Text needs a contrast of 4.5:1 with its background (WCAG AA) in both themes. */
+/** Text needs a contrast of 4.5:1 with its background (WCAG AA) in both themes. Icons get the same. */
 class ThemeContrastTest {
 
     private class Theme(val name: String, val scheme: ColorScheme, val colors: DynamicColors)
@@ -20,13 +20,14 @@ class ThemeContrastTest {
 
     private val defaultThemes = listOf(false, true).map { theme(it, getCommonAccentColors(it).first()) }
 
-    private fun contrast(a: Color, b: Color): Float {
-        val (darker, lighter) = listOf(a.luminance(), b.luminance()).sorted()
-        return (lighter + 0.05f) / (darker + 0.05f)
+    private val allThemes = listOf(false, true).flatMap { dark ->
+        getCommonAccentColors(dark).map { accent -> theme(dark, accent) }
     }
 
+    private fun Color.tint(alpha: Float, surface: Color) = copy(alpha = alpha).compositeOver(surface)
+
     private fun assertReadable(what: String, text: Color, background: Color) {
-        val ratio = contrast(text.compositeOver(background), background)
+        val ratio = contrastRatio(text.compositeOver(background), background)
         assertTrue("$what has a contrast of $ratio", ratio >= 4.5f)
     }
 
@@ -45,8 +46,7 @@ class ThemeContrastTest {
         assertReadable("${it.name} section title", it.scheme.onSurfaceVariant, page)
         assertReadable("${it.name} overdue header", it.colors.redYesterday, page)
         assertReadable("${it.name} empty state title", it.colors.greenTomorrow, page)
-        assertReadable("${it.name} accent text", it.colors.niceColor, page)
-        assertReadable("${it.name} label count", it.scheme.surface, it.colors.niceColor)
+        assertReadable("${it.name} accent text", it.colors.accentText, page)
     }
 
     @Test
@@ -61,16 +61,74 @@ class ThemeContrastTest {
         val card = it.scheme.surfaceBright
         assertReadable("${it.name} dialog title", it.scheme.onSurface, card)
         assertReadable("${it.name} dialog message", it.scheme.onSurfaceVariant, card)
-        assertReadable("${it.name} dialog cancel", it.colors.niceColor, card)
+        assertReadable("${it.name} dialog cancel", it.colors.accentText, card)
         assertReadable("${it.name} dialog delete", it.scheme.error, card)
     }
 
     @Test
-    fun everyDarkAccentIsReadable() = getCommonAccentColors(isDarkTheme = true).forEach { accent ->
-        val dark = theme(dark = true, accent = accent)
-        assertReadable("$accent on a dialog", dark.colors.niceColor, dark.scheme.surfaceBright)
-        assertReadable("$accent on the page", dark.colors.niceColor, dark.scheme.background)
-        assertReadable("label count on $accent", dark.scheme.surface, dark.colors.niceColor)
+    fun everyAccentIsReadableAsText() = allThemes.forEach {
+        val accent = it.colors.niceColor
+        val what = "${it.name} $accent"
+        // Material components (text buttons, radio buttons, progress) take the accent from primary.
+        assertEquals(it.colors.accentText, it.scheme.primary)
+        listOf(
+            it.scheme.background,
+            it.scheme.surfaceContainer,
+            it.scheme.surfaceContainerLow,
+            it.scheme.surfaceContainerHigh,
+            it.scheme.surfaceBright,
+        ).forEach { surface -> assertReadable("$what on $surface", it.scheme.primary, surface) }
+        assertReadable("$what label chip", it.scheme.primary, accent.tint(0.1f, it.scheme.background))
+        assertReadable("$what selected tab", it.scheme.primary, accent.tint(0.2f, it.scheme.background))
+        assertReadable("$what task label", it.scheme.primary, accent.tint(0.08f, it.scheme.surfaceContainer))
+        assertReadable("$what settings icon", it.scheme.primary, accent.tint(0.1f, it.scheme.surfaceContainer))
+    }
+
+    @Test
+    fun contentOnEveryAccentIsReadable() = allThemes.forEach {
+        val what = "${it.name} ${it.colors.niceColor}"
+        // Add and save buttons, selected tab, label count, selected calendar day, profile picture.
+        assertReadable("content on $what", it.colors.onAccent, it.colors.niceColor)
+        assertReadable("button text on $what", it.scheme.onPrimary, it.scheme.primary)
+        val container = it.scheme.primaryContainer
+        assertReadable("today and profile on $what", it.scheme.onPrimaryContainer.copy(alpha = 0.8f), container)
+        assertReadable("snackbar action $what", it.scheme.inversePrimary, it.scheme.inverseSurface)
+    }
+
+    @Test
+    fun checkMarkInTheAccentPickerIsReadable() = listOf(false, true).flatMap(::getCommonAccentColors).forEach {
+        assertReadable("check mark on $it", contentColorOn(it), it)
+    }
+
+    @Test
+    fun reminderCardIsReadable() = allThemes.forEach {
+        val dark = it.name == "dark"
+        val sheet = if (dark) it.scheme.surface else it.scheme.surfaceContainerLow
+        val what = "${it.name} ${it.colors.niceColor} reminder"
+        fun onCardAndChip(state: String, text: Color, fill: Color) {
+            // The strongest tints in ReminderSection.
+            val card = fill.tint(if (dark) 0.15f else 0.08f, sheet)
+            assertReadable("$what $state", text, card)
+            assertReadable("$what $state chip", text, fill.tint(if (dark) 0.15f else 0.12f, card))
+        }
+        assertReadable("$what off", it.scheme.onSurfaceVariant, Color.Gray.tint(0.03f, sheet))
+        onCardAndChip("set", it.colors.accentText, it.colors.niceColor)
+        onCardAndChip("without permission", it.colors.permissionText, Color(0xFFFFA726))
+        onCardAndChip("expired", it.colors.expiredText, Color(0xFFFF8A50))
+    }
+
+    @Test
+    fun unselectedTabIsReadable() = defaultThemes.forEach {
+        assertReadable("${it.name} unselected tab", it.scheme.onSurfaceVariant, it.scheme.background)
+    }
+
+    @Test
+    fun accentsThatAreReadableStayAsPicked() {
+        // Fills always keep the picked accent, and text changes only when it has to.
+        getCommonAccentColors(isDarkTheme = false).forEach { accent ->
+            assertEquals(accent, theme(dark = false, accent = accent).colors.niceColor)
+        }
+        defaultThemes.forEach { assertEquals(it.colors.niceColor, it.colors.accentText) }
     }
 
     @Test

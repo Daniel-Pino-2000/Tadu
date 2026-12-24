@@ -24,7 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -89,7 +88,7 @@ fun HomeView(
         floatingActionButton = {
             FloatingActionButton(
                 modifier = Modifier.padding(20.dp),
-                contentColor = Color.White,
+                contentColor = LocalDynamicColors.current.onAccent,
                 shape = RoundedCornerShape(16.dp),
                 containerColor = LocalDynamicColors.current.niceColor,
                 onClick = {
@@ -102,7 +101,7 @@ fun HomeView(
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(R.string.action_add_task),
-                    tint = Color.White,
+                    tint = LocalDynamicColors.current.onAccent,
                 )
             }
         }

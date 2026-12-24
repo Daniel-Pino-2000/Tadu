@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.view_model.TaskViewModel
+import com.myapp.tadu.ui.theme.LocalDynamicColors
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -311,13 +312,13 @@ private fun CalendarDay(
     modifier: Modifier = Modifier
 ) {
     val backgroundColor = when {
-        isSelected -> MaterialTheme.colorScheme.primary
+        isSelected -> LocalDynamicColors.current.niceColor
         isToday -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surface
     }
 
     val textColor = when {
-        isSelected -> MaterialTheme.colorScheme.onPrimary
+        isSelected -> LocalDynamicColors.current.onAccent
         isToday -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurface
     }
@@ -371,7 +372,7 @@ private fun CalendarDay(
                                     .size(4.dp)
                                     .background(
                                         color = if (isSelected)
-                                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                                            LocalDynamicColors.current.onAccent
                                         else
                                             MaterialTheme.colorScheme.secondary,
                                         shape = CircleShape
@@ -386,7 +387,7 @@ private fun CalendarDay(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 8.sp,
                                 color = if (isSelected)
-                                    MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                                    LocalDynamicColors.current.onAccent
                                 else
                                     MaterialTheme.colorScheme.secondary,
                                 fontWeight = FontWeight.Bold
@@ -430,7 +431,7 @@ private fun SelectedDayTasks(
                     modifier = Modifier
                         .size(32.dp)
                         .background(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = LocalDynamicColors.current.niceColor,
                             shape = RoundedCornerShape(8.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -439,7 +440,7 @@ private fun SelectedDayTasks(
                         text = selectedDate.dayOfMonth.toString(),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = LocalDynamicColors.current.onAccent
                     )
                 }
 

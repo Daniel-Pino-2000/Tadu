@@ -2,6 +2,7 @@ package com.myapp.tadu.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -12,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 // Default color schemes
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     primary = Color(0xFF0733F5),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFD3E3FD),
@@ -50,7 +51,7 @@ private val LightColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE5E1E9)
 )
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     primary = Color(0xFF4285F4),
     onPrimary = Color(0xFF003062),
     primaryContainer = Color(0xFF004788),
@@ -89,10 +90,18 @@ private val DarkColors = darkColorScheme(
 )
 
 /**
+ * `primary` is the readable variant of the accent, because Material components use it for text.
+ * Fills in the accent the user picked use [DynamicColors.niceColor].
+ */
+private fun ColorScheme.withAccentText(accentColor: Color, isDarkTheme: Boolean): ColorScheme {
+    val accentText = readableAccent(getThemeAdjustedAccentColor(accentColor, isDarkTheme), isDarkTheme)
+    return copy(primary = accentText, onPrimary = contentColorOn(accentText))
+}
+
+/**
  * Create a light color scheme with custom accent color
  */
-fun createLightColorScheme(accentColor: Color) = LightColors.copy(
-    primary = accentColor,
+fun createLightColorScheme(accentColor: Color) = LightColors.withAccentText(accentColor, false).copy(
     primaryContainer = Color(
         red = (accentColor.red + (1f - accentColor.red) * 0.7f).coerceIn(0f, 1f),
         green = (accentColor.green + (1f - accentColor.green) * 0.7f).coerceIn(0f, 1f),
@@ -105,14 +114,13 @@ fun createLightColorScheme(accentColor: Color) = LightColors.copy(
         blue = (accentColor.blue * 0.2f).coerceIn(0f, 1f),
         alpha = 1f
     ),
-    inversePrimary = accentColor
+    inversePrimary = readableOn(accentColor, listOf(LightColors.inverseSurface), Color.White)
 )
 
 /**
  * Create a dark color scheme with custom accent color
  */
-fun createDarkColorScheme(accentColor: Color) = DarkColors.copy(
-    primary = accentColor,
+fun createDarkColorScheme(accentColor: Color) = DarkColors.withAccentText(accentColor, true).copy(
     primaryContainer = Color(
         red = (accentColor.red * 0.3f).coerceIn(0f, 1f),
         green = (accentColor.green * 0.3f).coerceIn(0f, 1f),
@@ -125,7 +133,7 @@ fun createDarkColorScheme(accentColor: Color) = DarkColors.copy(
         blue = (accentColor.blue + (1f - accentColor.blue) * 0.7f).coerceIn(0f, 1f),
         alpha = 1f
     ),
-    inversePrimary = accentColor
+    inversePrimary = readableOn(accentColor, listOf(DarkColors.inverseSurface), Color.Black)
 )
 
 @Composable

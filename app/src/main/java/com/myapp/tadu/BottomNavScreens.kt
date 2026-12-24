@@ -162,7 +162,6 @@ fun BottomNavScreens(
 
     // Get colors outside of remember block for consistency
     val dynamicColors = LocalDynamicColors.current
-    val niceColor = dynamicColors.niceColor
     val context = LocalContext.current
 
     // Memoize grouped tasks with better performance
@@ -211,7 +210,6 @@ fun BottomNavScreens(
                 },
                 onClearSelection = { selectedLabel = null },
                 labelData = labelData,
-                niceColor = niceColor,
                 searchFocusRequester = searchFocusRequester,
                 keyboardController = keyboardController,
                 focusManager = focusManager
@@ -300,7 +298,7 @@ private fun groupTasks(
                     selectedLabel != null -> context.getString(R.string.tasks_with_label, selectedLabel)
                     else -> context.getString(R.string.tasks_title)
                 }
-                listOf(TaskGroup(title, sortedTasks, colors.niceColor))
+                listOf(TaskGroup(title, sortedTasks, colors.accentText))
             } else {
                 emptyList()
             }
@@ -324,7 +322,7 @@ private fun groupTasks(
 
             listOfNotNull(
                 if (overdueTasks.isNotEmpty()) TaskGroup(context.getString(R.string.overdue), sortByPriority(overdueTasks), colors.redYesterday) else null,
-                if (todayTasks.isNotEmpty()) TaskGroup(dateInfo.nicerDate, sortByPriority(todayTasks), colors.niceColor) else null,
+                if (todayTasks.isNotEmpty()) TaskGroup(dateInfo.nicerDate, sortByPriority(todayTasks), colors.accentText) else null,
                 if (futureTasks.isNotEmpty()) TaskGroup(context.getString(R.string.upcoming), sortByPriority(futureTasks), colors.mutedText) else null
             )
         }
@@ -365,7 +363,6 @@ private fun SearchSection(
     onLabelSelectionChange: (String?) -> Unit,
     onClearSelection: () -> Unit,
     labelData: List<Pair<String, Int>>,
-    niceColor: Color,
     searchFocusRequester: FocusRequester,
     keyboardController: SoftwareKeyboardController?,
     focusManager: FocusManager
@@ -433,8 +430,7 @@ private fun SearchSection(
     if (selectedLabel != null) {
         SelectedLabelSection(
             selectedLabel = selectedLabel,
-            onClearSelection = onClearSelection,
-            niceColor = niceColor
+            onClearSelection = onClearSelection
         )
     } else if (searchQuery.isBlank()) {
         LabelFilterSection(
@@ -452,8 +448,7 @@ private fun SearchSection(
 @Composable
 private fun SelectedLabelSection(
     selectedLabel: String,
-    onClearSelection: () -> Unit,
-    niceColor: Color
+    onClearSelection: () -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         Row(
@@ -467,14 +462,14 @@ private fun SelectedLabelSection(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.action_back),
-                tint = niceColor,
+                tint = LocalDynamicColors.current.accentText,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.action_back_to_labels),
                 fontSize = 14.sp,
-                color = niceColor,
+                color = LocalDynamicColors.current.accentText,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -495,13 +490,13 @@ private fun SelectedLabelSection(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(niceColor.copy(alpha = 0.1f))
+                    .background(LocalDynamicColors.current.niceColor.copy(alpha = 0.1f))
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = selectedLabel,
                     fontSize = 14.sp,
-                    color = niceColor,
+                    color = LocalDynamicColors.current.accentText,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -540,7 +535,7 @@ private fun LabelFilterSection(
                     Text(
                         text = pluralStringResource(R.plurals.label_count, labelData.size, labelData.size),
                         fontSize = 12.sp,
-                        color = LocalDynamicColors.current.niceColor,
+                        color = LocalDynamicColors.current.accentText,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -581,7 +576,7 @@ private fun LabelChip(
             Text(
                 text = label,
                 fontSize = 14.sp,
-                color = LocalDynamicColors.current.niceColor,
+                color = LocalDynamicColors.current.accentText,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -595,7 +590,7 @@ private fun LabelChip(
                 Text(
                     text = count.toString(),
                     fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.surface,
+                    color = LocalDynamicColors.current.onAccent,
                     fontWeight = FontWeight.Bold,
                     lineHeight = 10.sp,
                     textAlign = TextAlign.Center,

@@ -129,15 +129,15 @@ fun ScrollableRow(viewModel: TaskViewModel, isHistoryMode: Boolean) {
                         imageVector = Icons.Default.Launch,
                         contentDescription = stringResource(R.string.action_open_in_maps),
                         tint = if (viewModel.taskAddressState.isNotBlank())
-                            LocalDynamicColors.current.niceColor
+                            LocalDynamicColors.current.accentText
                         else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     )
                 }
             },
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                cursorColor = LocalDynamicColors.current.niceColor,
-                focusedBorderColor = LocalDynamicColors.current.niceColor,
+                cursorColor = LocalDynamicColors.current.accentText,
+                focusedBorderColor = LocalDynamicColors.current.accentText,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.38f),
                 disabledTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
@@ -199,12 +199,12 @@ fun DeadlinePickerButton(
         modifier = Modifier.height(62.dp).padding(top = 7.dp).focusable(false),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.Transparent,
-            contentColor = LocalDynamicColors.current.niceColor,
+            contentColor = LocalDynamicColors.current.accentText,
             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         ),
         contentPadding = FormChipPadding
     ) {
-        Icon(Icons.Default.Alarm, contentDescription = null, tint = LocalDynamicColors.current.niceColor)
+        Icon(Icons.Default.Alarm, contentDescription = null, tint = LocalDynamicColors.current.accentText)
         Spacer(modifier = Modifier.width(4.dp))
 
         if (viewModel.taskDeadline.isEmpty()) {
@@ -260,7 +260,7 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
         "2" -> Pair(orange, stringResource(R.string.priority_n, 2))
         "3" -> Pair(blue, stringResource(R.string.priority_n, 3))
         "4" -> Pair(gray, stringResource(R.string.priority_n, 4))
-        else -> Pair(LocalDynamicColors.current.niceColor, stringResource(R.string.priority_label))
+        else -> Pair(LocalDynamicColors.current.accentText, stringResource(R.string.priority_label))
     }
 
     Box {
@@ -275,7 +275,7 @@ fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
                 .padding(top = 7.dp),
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = Color.Transparent,
-                contentColor = LocalDynamicColors.current.niceColor,
+                contentColor = LocalDynamicColors.current.accentText,
                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             ),
             contentPadding = FormChipPadding
@@ -483,7 +483,7 @@ fun LabelButton(
 
     // Color based on whether labels are selected
     val iconTint = if (viewModel.taskLabel.isNotEmpty())
-        LocalDynamicColors.current.niceColor
+        LocalDynamicColors.current.accentText
     else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
 
     Box {
@@ -498,7 +498,7 @@ fun LabelButton(
                 .padding(top = 7.dp),
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = Color.Transparent,
-                contentColor = LocalDynamicColors.current.niceColor,
+                contentColor = LocalDynamicColors.current.accentText,
                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             ),
             contentPadding = FormChipPadding
@@ -557,7 +557,7 @@ fun LabelButton(
                                 Icon(
                                     imageVector = Icons.Default.Label,
                                     contentDescription = null,
-                                    tint = LocalDynamicColors.current.niceColor,
+                                    tint = LocalDynamicColors.current.accentText,
                                     modifier = Modifier.size(16.dp)
                                 )
                             },
@@ -584,7 +584,7 @@ fun LabelButton(
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = null,
-                        tint = LocalDynamicColors.current.niceColor,
+                        tint = LocalDynamicColors.current.accentText,
                         modifier = Modifier.size(16.dp)
                     )
                 },
@@ -663,8 +663,8 @@ fun NewLabelDialog(
                         .fillMaxWidth()
                         .focusRequester(focusRequester),
                     colors = OutlinedTextFieldDefaults.colors(
-                        cursorColor = LocalDynamicColors.current.niceColor,
-                        focusedBorderColor = LocalDynamicColors.current.niceColor,
+                        cursorColor = LocalDynamicColors.current.accentText,
+                        focusedBorderColor = LocalDynamicColors.current.accentText,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outline
                     ),
                     keyboardOptions = KeyboardOptions.Default.copy(
@@ -691,7 +691,7 @@ fun NewLabelDialog(
                     ) {
                         Text(
                             text = stringResource(R.string.action_cancel),
-                            color = LocalDynamicColors.current.niceColor,
+                            color = LocalDynamicColors.current.accentText,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -709,7 +709,7 @@ fun NewLabelDialog(
                         Text(
                             text = stringResource(R.string.action_add),
                             color = if (labelText.isNotBlank())
-                                LocalDynamicColors.current.niceColor
+                                LocalDynamicColors.current.accentText
                             else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold

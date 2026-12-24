@@ -137,6 +137,11 @@ owning user. Deploy them with `firebase deploy --only firestore:rules`.
 - `accent_color_index` — palette index (never a raw colour)
 - `notifications_enabled` — global reminder toggle
 
+The picked accent is used as it is for fills (`DynamicColors.niceColor`). Text and icons on
+it use `onAccent`, and accent-coloured text and icons use `accentText`, which is also
+`colorScheme.primary`. `AccentContrast.kt` derives both with a contrast of at least 4.5:1, so
+new accents need no hand-picked text colours.
+
 ## Backup
 
 Android Auto Backup is off (`android:allowBackup="false"`). The Room database holds
