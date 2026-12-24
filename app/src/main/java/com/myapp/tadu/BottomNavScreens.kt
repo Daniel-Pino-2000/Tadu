@@ -69,7 +69,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -102,6 +101,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import com.myapp.tadu.ui.theme.SwipeDateBackground
 import com.myapp.tadu.view_model.TaskViewModel
 import kotlinx.coroutines.CoroutineScope
 
@@ -1027,7 +1027,7 @@ private fun SwipeableTaskItem(
                 val color by animateColorAsState(
                     targetValue = if (shouldShowBackground) {
                         when (direction) {
-                            SwipeToDismissBoxValue.StartToEnd -> colorResource(id = R.color.orange)
+                            SwipeToDismissBoxValue.StartToEnd -> SwipeDateBackground
                             SwipeToDismissBoxValue.EndToStart -> Color.Red
                             else -> Color.Transparent
                         }

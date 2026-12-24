@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +32,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.myapp.tadu.data.Task
+import com.myapp.tadu.ui.theme.ExpiredReminderTint
+import com.myapp.tadu.ui.theme.LocalDynamicColors
+import com.myapp.tadu.ui.theme.REMINDER_CARD_ALPHA
+import com.myapp.tadu.ui.theme.REMINDER_LABEL_ALPHA
 import com.myapp.tadu.view_model.TaskViewModel
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -81,7 +84,7 @@ fun TaskRemindersScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = colorResource(id = R.color.dropMenuIcon_gray))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = LocalDynamicColors.current.dropMenuIconGray)
                     }
                 }
             )
@@ -238,7 +241,7 @@ fun TaskRemindersScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.action_cancel),
-                                color = Color.Gray,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -339,19 +342,22 @@ fun MinimalTaskCard(
     }
 
     // Colors (animate to avoid harsh jumps). Keep geometry constant to prevent layout jitter.
-    val expiredRed = Color(0xFFDC2626)
+    val dynamicColors = LocalDynamicColors.current
+    val expiredRed = dynamicColors.expiredReminderAccent
     val expiredBackground = MaterialTheme.colorScheme.surfaceContainer
-    val expiredBorder = Color(0xFFEF4444)
-    val expiredText = Color(0xFF991B1B)
+    val expiredBorder = ExpiredReminderTint
+    val expiredText = dynamicColors.expiredReminderText
 
-    val priorityColor = if (priority == 4) Color(0xFF212121) else PriorityUtils.getColor(priority)
-    val priorityBorderColor = if (priority == 4) Color(0xFF000000) else PriorityUtils.getBorderColor(priority)
     val normalTextColor = MaterialTheme.colorScheme.onSurface
+    // Normal priority has no colour of its own here, so it takes the text colour.
+    val priorityColors = dynamicColors.priority(priority).takeIf { priority in 1..3 }
+    val priorityTint = priorityColors?.fill ?: normalTextColor
+    val priorityAccent = priorityColors?.text ?: normalTextColor
 
-    val targetContainer = if (isExpired) expiredBackground else priorityColor.copy(alpha = 0.04f)
-    val targetBorder = if (isExpired) expiredBorder else priorityBorderColor.copy(alpha = 0.4f)
+    val targetContainer = if (isExpired) expiredBackground else priorityTint.copy(alpha = REMINDER_CARD_ALPHA)
+    val targetBorder = if (isExpired) expiredBorder else priorityAccent.copy(alpha = 0.4f)
     val targetPrimaryText = if (isExpired) expiredText else normalTextColor
-    val targetAccent = if (isExpired) expiredRed else priorityBorderColor
+    val targetAccent = if (isExpired) expiredRed else priorityAccent
 
     val containerColor by animateColorAsState(targetValue = targetContainer, animationSpec = tween(200))
     val borderColor by animateColorAsState(targetValue = targetBorder, animationSpec = tween(200))
@@ -400,9 +406,9 @@ fun MinimalTaskCard(
                     if (task.label.isNotEmpty()) {
                         Surface(
                             color = if (isExpired)
-                                Color(0xFFEF4444).copy(alpha = 0.15f)
+                                ExpiredReminderTint.copy(alpha = 0.15f)
                             else
-                                priorityColor.copy(alpha = 0.15f),
+                                priorityTint.copy(alpha = REMINDER_LABEL_ALPHA),
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
@@ -424,7 +430,7 @@ fun MinimalTaskCard(
                     // Time until/since reminder with distinct expired styling
                     Surface(
                         color = if (isExpired)
-                            Color(0xFFDC2626).copy(alpha = 0.1f)
+                            ExpiredReminderTint.copy(alpha = 0.1f)
                         else
                             Color.Transparent,
                         shape = RoundedCornerShape(4.dp)
@@ -432,7 +438,7 @@ fun MinimalTaskCard(
                         Text(
                             text = timeText,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (isExpired) Color(0xFFDC2626) else accentColor,
+                            color = accentColor,
                             fontWeight = if (isExpired) FontWeight.Bold else FontWeight.SemiBold,
                             modifier = if (isExpired)
                                 Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -452,7 +458,7 @@ fun MinimalTaskCard(
                         text = timeFormatter.format(Date(task.reminderTime!!)),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (isExpired)
-                            Color(0xFF991B1B)
+                            expiredText
                         else
                             MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -464,7 +470,7 @@ fun MinimalTaskCard(
                         text = task.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isExpired)
-                            Color(0xFF991B1B).copy(alpha = 0.8f)
+                            expiredText.copy(alpha = 0.8f)
                         else
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         maxLines = 1,
@@ -498,7 +504,7 @@ fun MinimalTaskCard(
                         contentDescription = stringResource(R.string.action_delete),
                         modifier = Modifier.size(18.dp),
                         tint = if (isExpired)
-                            Color(0xFFDC2626)
+                            expiredRed
                         else
                             MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
                     )
@@ -538,7 +544,7 @@ fun EmptyStateContent(
         Text(
             text = stringResource(R.string.reminder_empty_subtitle),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
             modifier = Modifier.padding(top = 4.dp)
         )
     }

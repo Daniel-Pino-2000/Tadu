@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +66,8 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.myapp.tadu.ui.theme.LocalDynamicColors
+import com.myapp.tadu.ui.theme.MIN_ICON_CONTRAST
+import com.myapp.tadu.ui.theme.contentColorOn
 import com.myapp.tadu.view_model.TaskViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -226,7 +227,7 @@ fun TaskItem(
                                 imageVector = Icons.Default.Notifications,
                                 contentDescription = stringResource(R.string.task_has_reminder),
                                 modifier = Modifier.size(16.dp), // Original size
-                                tint = if (reminderExpired) colorResource(id = R.color.orange)
+                                tint = if (reminderExpired) LocalDynamicColors.current.priority(2).icon
                                 else MaterialTheme.colorScheme.primary // Blue for future reminders
                             )
 
@@ -352,8 +353,6 @@ fun CircularCheckbox(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val size: Dp = 23.dp // Original size
-    val checkedColor: Color = colorResource(id = R.color.nice_color) // Original color
-    val checkmarkColor: Color = Color.White // Original color
     var intPriority = 4
 
     val hapticFeedback = LocalHapticFeedback.current
@@ -363,12 +362,13 @@ fun CircularCheckbox(
     }
 
     val borderColor: Color = if (intPriority < 4) {
-        PriorityUtils.getBorderColor(intPriority)
+        LocalDynamicColors.current.priority(intPriority).icon
     } else {
         Color.Gray // Original fallback
     }
 
-    val uncheckedColor = PriorityUtils.getColor(intPriority) // Original logic
+    val uncheckedColor = LocalDynamicColors.current.priority(intPriority).fill
+    val checkmarkColor = contentColorOn(borderColor, MIN_ICON_CONTRAST)
 
     val border: Dp = if (intPriority < 4) {
         2.dp

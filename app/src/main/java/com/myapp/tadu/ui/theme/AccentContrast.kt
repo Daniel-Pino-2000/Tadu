@@ -8,6 +8,9 @@ import androidx.compose.ui.graphics.luminance
 /** Smallest contrast of text with its background (WCAG AA). */
 internal const val MIN_TEXT_CONTRAST = 4.5f
 
+/** Smallest contrast of icons and other graphics with their background (WCAG AA). */
+internal const val MIN_ICON_CONTRAST = 3f
+
 private const val BLEND_STEPS = 50
 
 /** The contrast ratio of two opaque colours, from 1 to 21 (WCAG 2). */
@@ -17,15 +20,20 @@ internal fun contrastRatio(a: Color, b: Color): Float {
     return maxOf(first, second) / minOf(first, second)
 }
 
-/** White or black for text and icons on [fill]. One of the two always reaches [MIN_TEXT_CONTRAST]. */
-internal fun contentColorOn(fill: Color): Color =
-    if (contrastRatio(Color.White, fill) >= MIN_TEXT_CONTRAST) Color.White else Color.Black
+/** White if it reaches [minContrast] on [fill], else black. One of the two always reaches [MIN_TEXT_CONTRAST]. */
+internal fun contentColorOn(fill: Color, minContrast: Float = MIN_TEXT_CONTRAST): Color =
+    if (contrastRatio(Color.White, fill) >= minContrast) Color.White else Color.Black
 
 /** [color], blended towards [target] only as far as it takes to be readable on every background. */
-internal fun readableOn(color: Color, backgrounds: List<Color>, target: Color): Color =
+internal fun readableOn(
+    color: Color,
+    backgrounds: List<Color>,
+    target: Color,
+    minContrast: Float = MIN_TEXT_CONTRAST,
+): Color =
     (0..BLEND_STEPS).asSequence()
         .map { step -> if (step == 0) color else lerp(color, target, step / BLEND_STEPS.toFloat()) }
-        .firstOrNull { candidate -> backgrounds.all { contrastRatio(candidate, it) >= MIN_TEXT_CONTRAST } }
+        .firstOrNull { candidate -> backgrounds.all { contrastRatio(candidate, it) >= minContrast } }
         ?: target
 
 /** [accent] as text on the app's surfaces, and on its own tints (chips, selected tab, reminder card). */

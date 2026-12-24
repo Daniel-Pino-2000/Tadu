@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.settings.SettingsViewModel
+import com.myapp.tadu.ui.theme.LocalDynamicColors
 import com.myapp.tadu.view_model.TaskViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -90,7 +90,7 @@ fun TaskHistoryView(viewModel: TaskViewModel, settingsViewModel: SettingsViewMod
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back), tint = colorResource(id = R.color.dropMenuIcon_gray)
+                            contentDescription = stringResource(R.string.action_back), tint = LocalDynamicColors.current.dropMenuIconGray
                         )
                     }
                 },
@@ -104,7 +104,7 @@ fun TaskHistoryView(viewModel: TaskViewModel, settingsViewModel: SettingsViewMod
                             Icon(
                                 Icons.Outlined.DeleteForever,
                                 contentDescription = stringResource(R.string.action_delete_history),
-                                tint = colorResource(id = R.color.dropMenuIcon_gray),
+                                tint = LocalDynamicColors.current.dropMenuIconGray,
                             )
                         }
                     }
@@ -279,7 +279,7 @@ fun TaskHistoryItem(task: Task, viewModel: TaskViewModel, onClick: () -> Unit) {
 
         // Priority chip
         val priorityInt = task.priority?.toIntOrNull() ?: 4
-        val priorityColor = PriorityUtils.getCircleColor(priorityInt)
+        val priorityColor = LocalDynamicColors.current.priority(priorityInt).icon
         val priorityLabel = when (priorityInt) {
             1 -> stringResource(R.string.priority_high)
             2 -> stringResource(R.string.priority_medium)

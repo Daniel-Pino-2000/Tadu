@@ -247,9 +247,9 @@ fun DeadlinePickerButton(
 fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
     var expanded by remember { mutableStateOf(false) }
 
-    val red = LocalDynamicColors.current.redYesterday
-    val orange = LocalDynamicColors.current.orange
-    val blue = LocalDynamicColors.current.blueToday
+    val red = LocalDynamicColors.current.priority(1).icon
+    val orange = LocalDynamicColors.current.priority(2).icon
+    val blue = LocalDynamicColors.current.priority(3).icon
     val gray = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
 
     val priority = viewModel.taskPriority

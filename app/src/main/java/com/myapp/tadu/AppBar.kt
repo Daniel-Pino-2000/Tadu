@@ -24,11 +24,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.myapp.tadu.navigation.Screen
+import com.myapp.tadu.ui.theme.LocalDynamicColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,7 +85,7 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
                 Icon(
                     Icons.Outlined.History,
                     contentDescription = null,
-                    tint = colorResource(id = R.color.dropMenuIcon_gray)
+                    tint = LocalDynamicColors.current.dropMenuIconGray
                 )
             },
             onClick = {
@@ -100,7 +100,7 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
                 Icon(
                     Icons.Outlined.CalendarMonth,
                     contentDescription = null,
-                    tint = colorResource(id = R.color.dropMenuIcon_gray)
+                    tint = LocalDynamicColors.current.dropMenuIconGray
                 )
             },
             onClick = {
@@ -115,7 +115,7 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
                 Icon(
                     Icons.Outlined.NotificationsActive,
                     contentDescription = null,
-                    tint = colorResource(id = R.color.dropMenuIcon_gray)
+                    tint = LocalDynamicColors.current.dropMenuIconGray
                 )
             },
             onClick = {
@@ -130,7 +130,7 @@ fun DropDownActionMenu(expanded: Boolean = true, navController: NavHostControlle
                 Icon(
                     Icons.Outlined.Settings,
                     contentDescription = null,
-                    tint = colorResource(R.color.dropMenuIcon_gray)
+                    tint = LocalDynamicColors.current.dropMenuIconGray
                 )
             },
             onClick = {

@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Text needs a contrast of 4.5:1 with its background (WCAG AA) in both themes. Icons get the same. */
+/** WCAG AA in both themes: text needs a contrast of 4.5:1 with its background, icons need 3:1. */
 class ThemeContrastTest {
 
     private class Theme(val name: String, val scheme: ColorScheme, val colors: DynamicColors)
@@ -29,6 +29,11 @@ class ThemeContrastTest {
     private fun assertReadable(what: String, text: Color, background: Color) {
         val ratio = contrastRatio(text.compositeOver(background), background)
         assertTrue("$what has a contrast of $ratio", ratio >= 4.5f)
+    }
+
+    private fun assertVisible(what: String, icon: Color, background: Color) {
+        val ratio = contrastRatio(icon.compositeOver(background), background)
+        assertTrue("$what has a contrast of $ratio", ratio >= 3f)
     }
 
     @Test
@@ -132,9 +137,86 @@ class ThemeContrastTest {
     }
 
     @Test
+    fun activeRemindersAreReadable() = defaultThemes.forEach {
+        (1..4).forEach { priority ->
+            // The colours MinimalTaskCard uses for an active reminder.
+            val colors = it.colors.priority(priority).takeIf { priority < 4 }
+            val tint = colors?.fill ?: it.scheme.onSurface
+            val accent = colors?.text ?: it.scheme.onSurface
+            val card = tint.tint(REMINDER_CARD_ALPHA, it.scheme.background)
+            val what = "${it.name} active reminder with priority $priority"
+            assertReadable("$what title", it.scheme.onSurface, card)
+            assertReadable("$what time left and edit icon", accent, card)
+            assertReadable("$what label", accent, tint.tint(REMINDER_LABEL_ALPHA, card))
+            assertReadable("$what date", it.scheme.onSurfaceVariant, card)
+            assertReadable("$what description", it.scheme.onSurfaceVariant.copy(alpha = 0.8f), card)
+            assertVisible("$what delete icon", it.scheme.error.copy(alpha = 0.7f), card)
+        }
+    }
+
+    @Test
+    fun expiredRemindersAreReadable() = defaultThemes.forEach {
+        // An expired reminder looks the same with every priority.
+        val card = it.scheme.surfaceContainer
+        val what = "${it.name} expired reminder"
+        assertReadable("$what title and date", it.colors.expiredReminderText, card)
+        assertReadable("$what description", it.colors.expiredReminderText.copy(alpha = 0.8f), card)
+        assertReadable("$what icons", it.colors.expiredReminderAccent, card)
+        assertReadable("$what time", it.colors.expiredReminderAccent, ExpiredReminderTint.tint(0.1f, card))
+        assertReadable("$what label", it.colors.expiredReminderAccent, ExpiredReminderTint.tint(0.15f, card))
+    }
+
+    @Test
+    fun remindersPageAndDialogAreReadable() = allThemes.forEach {
+        val page = it.scheme.background
+        assertReadable("${it.name} active count", it.scheme.primary, page)
+        assertReadable("${it.name} expired count", it.scheme.error, page)
+        assertReadable("${it.name} empty list text", it.scheme.onSurfaceVariant.copy(alpha = 0.8f), page)
+        assertVisible("${it.name} empty list icon", it.scheme.onSurfaceVariant.copy(alpha = 0.6f), page)
+        assertReadable("${it.name} cancel", it.scheme.onSurfaceVariant, it.scheme.surfaceContainerHigh)
+        assertReadable("${it.name} remove", it.scheme.error, it.scheme.surfaceContainerHigh)
+    }
+
+    @Test
+    fun priorityColorsAreReadable() = defaultThemes.forEach {
+        (1..4).forEach { priority ->
+            val colors = it.colors.priority(priority)
+            val what = "${it.name} priority $priority"
+            // Flags are on the menu and the task sheet. Checkboxes, stripes, and the expired bell are on cards.
+            listOf(it.scheme.surface, it.scheme.surfaceContainerLow, it.scheme.surfaceContainer).forEach { surface ->
+                assertVisible("$what icon", colors.icon, surface)
+                assertReadable("$what text", colors.text, surface)
+            }
+            val chip = colors.icon.tint(PRIORITY_CHIP_ALPHA, it.scheme.surfaceContainer)
+            assertReadable("$what calendar chip", colors.text, chip)
+            assertVisible("$what check mark", contentColorOn(colors.icon, MIN_ICON_CONTRAST), colors.icon)
+        }
+        assertVisible("${it.name} checkbox without priority", Color.Gray, it.scheme.surfaceContainer)
+    }
+
+    @Test
+    fun priorityColorsThatAreVisibleStayTheSame() {
+        val light = theme(dark = false, accent = getCommonAccentColors(isDarkTheme = false).first()).colors
+        assertEquals(Color(0xFFCF0C0C), light.priority(1).icon)
+        assertEquals(Color(0xFF0733F5), light.priority(3).icon)
+        assertEquals(light.priority(4), light.priority(0))
+        assertEquals(light.priority(4), light.priority(9))
+    }
+
+    @Test
+    fun topBarAndMenuIconsAreVisible() = defaultThemes.forEach {
+        assertVisible("${it.name} back icon", it.colors.dropMenuIconGray, it.scheme.surface)
+        assertVisible("${it.name} menu icon", it.colors.dropMenuIconGray, it.scheme.surfaceContainer)
+    }
+
+    @Test
+    fun swipeDateIconIsVisible() {
+        assertVisible("swipe date icon", Color.White, Color.White.tint(0.15f, SwipeDateBackground))
+    }
+
+    @Test
     fun historyPriorityChipIsReadable() = defaultThemes.forEach {
-        // priorityCircleShape in PriorityUtils: red_yesterday, orange, nice_color, searchBar_gray
-        listOf(0xFFCF0C0C, 0xFFF56642, 0xFF0733F5, 0xFF8494AD).map { argb -> Color(argb) }.forEach { priority ->
+        (1..4).map { priority -> it.colors.priority(priority).icon }.forEach { priority ->
             val chip = priority.copy(alpha = 0.2f).compositeOver(it.scheme.background)
             assertReadable("${it.name} chip $priority", lerp(priority, it.scheme.onSurface, 0.5f), chip)
         }
