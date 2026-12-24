@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.data.Task
+import com.myapp.tadu.logging.toRedactedTrace
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -503,7 +504,8 @@ fun openAddressInMaps(context: Context, address: String) {
             context.startActivity(fallbackIntent)
         }
     } catch (e: Exception) {
-        Log.e("MapsLaunch", "Failed to open maps", e)
+        // The exception message repeats the geo: URI, which holds the address.
+        Log.e("MapsLaunch", "Failed to open maps: ${e.toRedactedTrace()}")
         Toast.makeText(context, context.getString(R.string.maps_open_failed), Toast.LENGTH_SHORT).show()
     }
 }

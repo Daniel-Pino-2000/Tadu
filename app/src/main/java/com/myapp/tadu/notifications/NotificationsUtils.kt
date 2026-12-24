@@ -110,13 +110,13 @@ fun showNotification(
 
         Log.d(
             "NotificationUtils",
-            "Notification displayed with ID: $notificationId for task: $taskTitle"
+            "Notification displayed with ID: $notificationId for task $taskId"
         )
 
     } catch (e: SecurityException) {
         Log.e("NotificationUtils", "Security exception when showing notification", e)
     } catch (e: Exception) {
-        Log.e("NotificationUtils", "Error showing notification for task: $taskTitle", e)
+        Log.e("NotificationUtils", "Error showing notification for task $taskId", e)
     }
 }
 

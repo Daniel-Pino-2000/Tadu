@@ -52,7 +52,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
                 // Show notification if all checks pass
                 showNotification(context, taskId, title, description, reminderText)
-                Log.d("ReminderReceiver", "Notification shown for task: $title")
+                Log.d("ReminderReceiver", "Notification shown for task $taskId")
 
             } catch (e: Exception) {
                 Log.e("ReminderReceiver", "Error processing notification", e)
