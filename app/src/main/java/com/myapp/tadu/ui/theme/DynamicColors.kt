@@ -9,10 +9,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 
 // Create composition locals for dynamic colors
 val LocalAccentColor = compositionLocalOf { Color(0xFF0733F5) }
 val LocalDynamicColors = compositionLocalOf { DynamicColors() }
+
+/** Behind the white icon while a row is swiped to change its date. The same in both themes. */
+internal val SwipeDateBackground = Color(0xFFDC5C3B)
+
+/** The tint behind the time and the label of an expired reminder in the Reminders list. */
+internal val ExpiredReminderTint = Color(0xFFEF4444)
 
 data class DynamicColors(
     /** The accent as a fill or a tint. Text and icons on it use [onAccent], next to it [accentText]. */
@@ -29,16 +36,19 @@ data class DynamicColors(
     val blueToday: Color = Color(0xFF0733F5),
     val redYesterday: Color = Color(0xFFCF0C0C),
     val greenTomorrow: Color = Color(0xFF2E7D32),
-    val orange: Color = Color(0xFFF56642),
-    val priorityBlue: Color = Color(0xFFA3ADF8),
-    val priorityRed: Color = Color(0xFFDFB3B3),
-    val priorityOrange: Color = Color(0xFFDFBCA8),
-    val searchBarGray: Color = Color(0xFF8494AD),
+    /** Time left, label, and icons of an expired reminder in the Reminders list. */
+    val expiredReminderAccent: Color = createExpiredReminderAccent(isDarkTheme = false),
+    /** Title, date, and description of an expired reminder in the Reminders list. */
+    val expiredReminderText: Color = Color(0xFF991B1B),
+    private val priorities: List<PriorityColors> = (1..4).map { createPriorityColors(it, isDarkTheme = false) },
     val dropMenuIconGray: Color = Color(0xFF696766),
     /** Secondary text on the page background. At least 4.5:1 there in both themes. */
     val mutedText: Color = Color(0xFF757575),
 ) {
     var niceColorState by mutableStateOf(niceColor)
+
+    /** The colours of [priority], from 1 (high) to 4 (normal). Any other value counts as 4. */
+    fun priority(priority: Int): PriorityColors = priorities.getOrElse(priority - 1) { priorities.last() }
 }
 
 fun getCommonAccentColors(isDarkTheme: Boolean): List<Color> {
@@ -82,6 +92,16 @@ internal fun getThemeAdjustedAccentColor(color: Color, isDarkTheme: Boolean): Co
     }
 }
 
+/** Red that is readable on the card of an expired reminder and on the tints in it. */
+private fun createExpiredReminderAccent(isDarkTheme: Boolean): Color {
+    val card = (if (isDarkTheme) DarkColors else LightColors).surfaceContainer
+    return readableOn(
+        color = if (isDarkTheme) Color(0xFFEF5350) else Color(0xFFDC2626),
+        backgrounds = listOf(card, ExpiredReminderTint.copy(alpha = 0.15f).compositeOver(card)),
+        target = if (isDarkTheme) Color.White else Color.Black,
+    )
+}
+
 // Updated to accept isDarkTheme parameter instead of using isSystemInDarkTheme()
 fun createDynamicColors(accentColor: Color, isDarkTheme: Boolean): DynamicColors {
     val adjustedAccentColor = getThemeAdjustedAccentColor(accentColor, isDarkTheme)
@@ -96,11 +116,9 @@ fun createDynamicColors(accentColor: Color, isDarkTheme: Boolean): DynamicColors
         blueToday = if (isDarkTheme) Color(0xFF4285F4) else Color(0xFF0733F5),
         redYesterday = if (isDarkTheme) Color(0xFFEF5350) else Color(0xFFCF0C0C),
         greenTomorrow = if (isDarkTheme) Color(0xFF66BB6A) else Color(0xFF2E7D32),
-        orange = if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFF56642),
-        priorityBlue = if (isDarkTheme) Color(0xFF90CAF9) else Color(0xFFA3ADF8),
-        priorityRed = if (isDarkTheme) Color(0xFFFFCDD2) else Color(0xFFDFB3B3),
-        priorityOrange = if (isDarkTheme) Color(0xFFFFE0B2) else Color(0xFFDFBCA8),
-        searchBarGray = if (isDarkTheme) Color(0xFFB0BEC5) else Color(0xFF8494AD),
+        expiredReminderAccent = createExpiredReminderAccent(isDarkTheme),
+        expiredReminderText = if (isDarkTheme) Color(0xFFEF9A9A) else Color(0xFF991B1B),
+        priorities = (1..4).map { createPriorityColors(it, isDarkTheme) },
         dropMenuIconGray = if (isDarkTheme) Color(0xFF9E9E9E) else Color(0xFF696766),
         mutedText = if (isDarkTheme) Color(0xFF9E9E9E) else Color(0xFF757575),
     )

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.data.Task
+import com.myapp.tadu.ui.theme.PRIORITY_CHIP_ALPHA
 import com.myapp.tadu.view_model.TaskViewModel
 import com.myapp.tadu.ui.theme.LocalDynamicColors
 import java.time.LocalDate
@@ -609,9 +610,7 @@ private fun CompactTaskItem(
     onClick: () -> Unit,
     onDeleteClick: (() -> Unit)? = null
 ) {
-    val priorityColor = PriorityUtils.getCircleColor(
-        if (task.priority.isEmpty()) 4 else task.priority.toInt()
-    )
+    val priorityColors = LocalDynamicColors.current.priority(task.priority.toIntOrNull() ?: 4)
 
     Card(
         modifier = Modifier
@@ -641,9 +640,9 @@ private fun CompactTaskItem(
                     .height(28.dp)
                     .background(
                         color = if (task.isCompleted)
-                            priorityColor.copy(alpha = 0.3f)
+                            priorityColors.icon.copy(alpha = 0.3f)
                         else
-                            priorityColor,
+                            priorityColors.icon,
                         shape = RoundedCornerShape(2.dp)
                     )
             )
@@ -689,7 +688,7 @@ private fun CompactTaskItem(
                     ) {
                         // Compact priority chip
                         Surface(
-                            color = priorityColor.copy(alpha = 0.12f),
+                            color = priorityColors.icon.copy(alpha = PRIORITY_CHIP_ALPHA),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
@@ -698,7 +697,7 @@ private fun CompactTaskItem(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp
                                 ),
-                                color = priorityColor,
+                                color = priorityColors.text,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }

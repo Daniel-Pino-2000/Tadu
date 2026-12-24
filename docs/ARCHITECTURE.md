@@ -110,7 +110,7 @@ and are quoted in DAO queries.
 | `title`, `description` | `String` | Free text |
 | `date` | `Long` | Creation timestamp (epoch millis) |
 | `address` | `String` | Optional location tag |
-| `priority` | `String` | Priority level, interpreted by `PriorityUtils` |
+| `priority` | `String` | Priority level, from `1` (high) to `4` (normal) |
 | `deadline` | `String` | Display deadline |
 | `isDeleted`, `deletionDate` | `Boolean`, `Long?` | Soft-delete state |
 | `isCompleted`, `completionDate` | `Boolean`, `Long?` | Completion state |
@@ -143,6 +143,10 @@ The picked accent is used as it is for fills (`DynamicColors.niceColor`). Text a
 it use `onAccent`, and accent-coloured text and icons use `accentText`, which is also
 `colorScheme.primary`. `AccentContrast.kt` derives both with a contrast of at least 4.5:1, so
 new accents need no hand-picked text colours.
+
+Priority colours come from `DynamicColors.priority()`: `fill` for the open checkbox, `icon`
+(at least 3:1) for rings, flags, and stripes, and `text` (at least 4.5:1). Colours that ignore
+the theme do not belong in `colors.xml`.
 
 ## Backup
 

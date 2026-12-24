@@ -79,6 +79,10 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Reminders list and the priority colours are readable in both themes (text at least 4.5:1,
+  icons at least 3:1). Expired reminders and normal-priority reminders no longer use dark text
+  on a dark card, checkboxes and calendar chips follow the dark theme, and orange and grey get
+  a darker shade in the light theme. The back arrows and overflow menu icons follow the theme.
 - Text and icons in or on the accent colour are readable with every accent in both themes
   (contrast of at least 4.5:1). Buttons, the selected tab, and the selected calendar day
   keep the picked accent and switch to black content where white is too faint. Orange,
