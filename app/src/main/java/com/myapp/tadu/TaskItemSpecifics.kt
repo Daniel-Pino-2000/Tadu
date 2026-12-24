@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.logging.toRedactedTrace
@@ -79,6 +81,13 @@ fun TaskItem(
 ) {
     var isChecked by remember { mutableStateOf(task.isCompleted) }
     val coroutineScope = rememberCoroutineScope()
+
+    // Read the minute tick only inside derivedStateOf, so the row recomposes when the
+    // reminder expires and not every minute.
+    val now = viewModel.now.collectAsStateWithLifecycle()
+    val reminderExpired by remember(task.reminderTime) {
+        derivedStateOf { task.reminderTime?.let { isReminderExpired(it, now.value) } == true }
+    }
 
     val elevationValue = 8.dp // Original elevation
 
@@ -217,7 +226,7 @@ fun TaskItem(
                                 imageVector = Icons.Default.Notifications,
                                 contentDescription = stringResource(R.string.task_has_reminder),
                                 modifier = Modifier.size(16.dp), // Original size
-                                tint = if (task.reminderTime!! <= System.currentTimeMillis()) colorResource(id = R.color.orange)
+                                tint = if (reminderExpired) colorResource(id = R.color.orange)
                                 else MaterialTheme.colorScheme.primary // Blue for future reminders
                             )
 

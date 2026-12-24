@@ -3,10 +3,12 @@ package com.myapp.tadu.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -150,6 +152,25 @@ class HomeScreenTest {
         waitForText(compose.activity.getString(R.string.task_date_yesterday))
         compose.onAllNodesWithText(dateHeader(today)).assertCountEquals(0)
     }
+
+    @Test
+    fun reminderBellChangesWhenTheTimePassesWhileTheListStaysOpen() {
+        val reminderTime = System.currentTimeMillis() + Duration.ofMinutes(5).toMillis()
+        env.insert(todayTask("Buy milk").copy(reminderTime = reminderTime))
+        showHome()
+        waitForText("Buy milk")
+        val upcoming = bellImage()
+
+        env.moveClockBy(Duration.ofMinutes(6))
+
+        compose.waitUntil(5_000) { !bellImage().sameAs(upcoming) }
+    }
+
+    /** The bell as drawn, because only its colour says whether the reminder time has passed. */
+    private fun bellImage() = compose
+        .onNodeWithContentDescription(compose.activity.getString(R.string.task_has_reminder), useUnmergedTree = true)
+        .captureToImage()
+        .asAndroidBitmap()
 
     @Test
     fun saveButtonShowsItsIcon() {

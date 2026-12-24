@@ -76,9 +76,11 @@ when the app returns to the foreground. Composables take `today` from there inst
 calling `LocalDate.now()`. Tests pass their own clock.
 
 `CurrentDate.minutes` does the same for the time. It ticks at the start of every minute, and
-`TaskViewModel.now` exposes it only while a screen reads it. The Reminders screen and the
-reminder card in the task sheet compare reminders with that value through
-`isReminderExpired` and `reminderTimeLeft`, not with `System.currentTimeMillis()`.
+`TaskViewModel.now` exposes it only while a screen reads it. The Reminders screen, the
+reminder card in the task sheet, and the bell on a task row compare reminders with that
+value through `isReminderExpired` and `reminderTimeLeft`, not with
+`System.currentTimeMillis()`. A task row reads it through `derivedStateOf`, so it
+recomposes only when its reminder expires.
 
 ### Reminders
 
