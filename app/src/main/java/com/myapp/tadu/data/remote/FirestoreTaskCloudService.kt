@@ -3,8 +3,10 @@ package com.myapp.tadu.data.remote
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
 import com.myapp.tadu.data.Task
+import com.myapp.tadu.logging.toRedactedTrace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
@@ -66,7 +68,9 @@ class FirestoreTaskCloudService(
         // Cancelling the sync scope is not a cloud failure: let it propagate.
         throw e
     } catch (e: Exception) {
-        Log.w(TAG, operation, e)
+        // Firestore messages can quote document paths (with the user id) or field values.
+        val code = (e as? FirebaseFirestoreException)?.code
+        Log.w(TAG, "$operation (code: $code): ${e.toRedactedTrace()}")
         Result.Error(e)
     }
 }

@@ -79,6 +79,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Logs no longer contain task titles. Error logs for a failed maps launch or cloud sync keep
+  the exception type and stack trace but drop its message, which could quote an address,
+  a user id, or task text.
 - The "Discard changes" and "Delete permanently" dialogs, the Search screen, the empty
   states, the date colours, and the history priority chips follow the dark theme. With the
   default accent colour, their text has a contrast of at least 4.5:1 in both themes.
