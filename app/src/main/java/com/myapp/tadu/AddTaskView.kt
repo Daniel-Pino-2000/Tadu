@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.myapp.tadu.data.Task
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -543,27 +542,22 @@ fun AddTaskView(
 
         // Delete confirmation dialog for history mode
         if (openDeleteDialog.value && isHistoryMode) {
+            // The dialog window dims the screen and centres the card. A full size wrapper
+            // here would draw a second backdrop and swallow taps outside the card.
             Dialog(onDismissRequest = { openDeleteDialog.value = false }) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ConfirmationDialogCard(
-                        title = stringResource(R.string.delete_task_title),
-                        message = stringResource(R.string.delete_task_message),
-                        confirmText = stringResource(R.string.action_delete),
-                        confirmColor = MaterialTheme.colorScheme.error,
-                        onConfirm = {
-                            // Animate the sheet away, then notify the parent
-                            openDeleteDialog.value = false
-                            onDelete?.invoke(id)
-                            animateDismiss { onDismiss() }
-                        },
-                        onCancel = { openDeleteDialog.value = false },
-                    )
-                }
+                ConfirmationDialogCard(
+                    title = stringResource(R.string.delete_task_title),
+                    message = stringResource(R.string.delete_task_message),
+                    confirmText = stringResource(R.string.action_delete),
+                    confirmColor = MaterialTheme.colorScheme.error,
+                    onConfirm = {
+                        // Animate the sheet away, then notify the parent
+                        openDeleteDialog.value = false
+                        onDelete?.invoke(id)
+                        animateDismiss { onDismiss() }
+                    },
+                    onCancel = { openDeleteDialog.value = false },
+                )
             }
         }
     }

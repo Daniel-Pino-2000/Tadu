@@ -79,6 +79,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The delete dialog of a task in Task History dims the screen evenly instead of showing a
+  darker band behind the card, and tapping anywhere outside the card closes it.
 - The Reminders list and the priority colours are readable in both themes (text at least 4.5:1,
   icons at least 3:1). Expired reminders and normal-priority reminders no longer use dark text
   on a dark card, checkboxes and calendar chips follow the dark theme, and orange and grey get
