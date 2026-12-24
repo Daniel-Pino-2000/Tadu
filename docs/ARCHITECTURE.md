@@ -84,7 +84,8 @@ calling `LocalDate.now()`. Tests pass their own clock.
    inexact alarm when exact alarms are not permitted).
 3. The `PendingIntent` request code is `task.id.toInt()`, so a task's alarm can be
    replaced or cancelled deterministically.
-4. `ReminderReceiver` builds and posts the notification. `BootReceiver` and app start
+4. `ReminderReceiver` builds and posts the notification. It is private, with a public
+   version that holds no task text for lock screens that hide sensitive content. `BootReceiver` and app start
    call `ReminderRescheduleManager.rescheduleAll()`, which cancels every tracked alarm
    and schedules each future reminder again. It runs after a reboot, an app update, a
    clock change, a time zone change, and when notifications are disabled or enabled.
