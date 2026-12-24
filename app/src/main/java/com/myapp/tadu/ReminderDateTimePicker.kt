@@ -78,8 +78,8 @@ fun ReminderDateTimePicker(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (reminderDateTime.isSet)
-                        LocalDynamicColors.current.niceColor
-                    else Color.Black,
+                        LocalDynamicColors.current.accentText
+                    else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -92,7 +92,7 @@ fun ReminderDateTimePicker(
                     ) {
                         Text(
                             text = stringResource(R.string.reminder_clear),
-                            color = LocalDynamicColors.current.niceColor,
+                            color = LocalDynamicColors.current.accentText,
                             fontSize = 14.sp
                         )
                     }
@@ -155,8 +155,8 @@ fun ReminderDateTimePicker(
                         imageVector = Icons.Default.CalendarToday,
                         contentDescription = stringResource(R.string.reminder_date_label),
                         tint = if (reminderDateTime.date.isNotEmpty())
-                            LocalDynamicColors.current.niceColor
-                        else Color.Gray,
+                            LocalDynamicColors.current.accentText
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
 
@@ -168,8 +168,8 @@ fun ReminderDateTimePicker(
                         else stringResource(R.string.reminder_select_date),
                         fontSize = 15.sp,
                         color = if (reminderDateTime.date.isNotEmpty())
-                            LocalDynamicColors.current.niceColor
-                        else Color.Gray
+                            LocalDynamicColors.current.accentText
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -228,8 +228,8 @@ fun ReminderDateTimePicker(
                         imageVector = Icons.Default.AccessTime,
                         contentDescription = stringResource(R.string.reminder_time_label),
                         tint = if (reminderDateTime.time.isNotEmpty())
-                            LocalDynamicColors.current.niceColor
-                        else Color.Gray,
+                            LocalDynamicColors.current.accentText
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
 
@@ -241,8 +241,8 @@ fun ReminderDateTimePicker(
                         else stringResource(R.string.reminder_select_time),
                         fontSize = 15.sp,
                         color = if (reminderDateTime.time.isNotEmpty())
-                            LocalDynamicColors.current.niceColor
-                        else Color.Gray
+                            LocalDynamicColors.current.accentText
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -266,7 +266,7 @@ fun ReminderDateTimePicker(
                     ) {
                         Text(
                             text = "✓",
-                            color = LocalDynamicColors.current.niceColor,
+                            color = LocalDynamicColors.current.accentText,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -280,7 +280,7 @@ fun ReminderDateTimePicker(
                                 reminderDateTime.time
                             ),
                             fontSize = 13.sp,
-                            color = LocalDynamicColors.current.niceColor,
+                            color = LocalDynamicColors.current.accentText,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -294,7 +294,7 @@ fun ReminderDateTimePicker(
                 Text(
                     text = stringResource(R.string.reminder_select_both),
                     fontSize = 12.sp,
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

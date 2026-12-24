@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -156,7 +157,11 @@ fun BottomBar(
                                     Icon(
                                         imageVector = icon,
                                         contentDescription = item.bTitle,
-                                        tint = if (isSelected) Color.White else Color.Gray,
+                                        tint = if (isSelected) {
+                                            LocalDynamicColors.current.onAccent
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -168,7 +173,11 @@ fun BottomBar(
                                     text = item.bTitle,
                                     fontSize = 11.sp,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (isSelected) LocalDynamicColors.current.niceColor else Color.Gray
+                                    color = if (isSelected) {
+                                        LocalDynamicColors.current.accentText
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
                                 )
                             }
                         }

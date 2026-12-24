@@ -218,7 +218,7 @@ fun TaskItem(
                                 contentDescription = stringResource(R.string.task_has_reminder),
                                 modifier = Modifier.size(16.dp), // Original size
                                 tint = if (task.reminderTime!! <= System.currentTimeMillis()) colorResource(id = R.color.orange)
-                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) // Blue for future reminders
+                                else MaterialTheme.colorScheme.primary // Blue for future reminders
                             )
 
                             // Add spacing if there's also a location icon
@@ -252,7 +252,7 @@ fun ModernLabel(
     Box(
         modifier = modifier
             .background(
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f), // Much more subtle background like original
+                color = LocalDynamicColors.current.niceColor.copy(alpha = 0.08f), // Much more subtle background like original
                 shape = RoundedCornerShape(6.dp)
             )
             .padding(horizontal = 6.dp, vertical = 2.dp), // Original padding
@@ -260,7 +260,7 @@ fun ModernLabel(
     ) {
         Text(
             text = text,
-            color = LocalDynamicColors.current.niceColor, // Accent color text
+            color = LocalDynamicColors.current.accentText, // Accent color text
             fontSize = 9.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,

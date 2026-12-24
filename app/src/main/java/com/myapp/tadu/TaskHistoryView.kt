@@ -249,7 +249,7 @@ fun TaskHistoryItem(task: Task, viewModel: TaskViewModel, onClick: () -> Unit) {
                 stringResource(R.string.history_deleted_cd)
             },
             tint = if (task.isCompleted)
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                MaterialTheme.colorScheme.primary
             else
                 MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
             modifier = Modifier.size(24.dp)

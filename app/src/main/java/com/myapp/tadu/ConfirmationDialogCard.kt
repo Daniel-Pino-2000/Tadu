@@ -69,7 +69,7 @@ fun ConfirmationDialogCard(
             TextButton(onClick = onCancel, modifier = Modifier.padding(horizontal = 4.dp)) {
                 Text(
                     text = stringResource(R.string.action_cancel),
-                    color = LocalDynamicColors.current.niceColor,
+                    color = LocalDynamicColors.current.accentText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                 )

@@ -255,7 +255,7 @@ fun AddTaskView(
                     )
                 },
                 colors = TextFieldDefaults.colors(
-                    cursorColor = LocalDynamicColors.current.niceColor,
+                    cursorColor = LocalDynamicColors.current.accentText,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     focusedContainerColor = Color.Transparent,
@@ -291,7 +291,7 @@ fun AddTaskView(
                     )
                 },
                 colors = TextFieldDefaults.colors(
-                    cursorColor = LocalDynamicColors.current.niceColor,
+                    cursorColor = LocalDynamicColors.current.accentText,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     focusedContainerColor = Color.Transparent,
@@ -414,7 +414,7 @@ fun AddTaskView(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent,
                             contentColor = if (hasDeadline && taskTitle.isNotEmpty())
-                                LocalDynamicColors.current.niceColor else Color.Gray,
+                                LocalDynamicColors.current.accentText else Color.Gray,
                             disabledContainerColor = Color.Transparent,
                             disabledContentColor = Color.Gray
                         ),
@@ -506,7 +506,7 @@ fun AddTaskView(
                         } else {
                             stringResource(R.string.action_submit_task)
                         },
-                        tint = Color.White
+                        tint = if (isValid) LocalDynamicColors.current.onAccent else Color.White
                     )
                 }
             }
@@ -524,7 +524,7 @@ fun AddTaskView(
                         title = stringResource(R.string.discard_changes_title),
                         message = stringResource(R.string.discard_changes_message),
                         confirmText = stringResource(R.string.action_discard),
-                        confirmColor = LocalDynamicColors.current.niceColor,
+                        confirmColor = LocalDynamicColors.current.accentText,
                         onConfirm = {
                             // Animate the sheet away, then notify the parent
                             openConfirmDialog.value = false

@@ -15,7 +15,16 @@ val LocalAccentColor = compositionLocalOf { Color(0xFF0733F5) }
 val LocalDynamicColors = compositionLocalOf { DynamicColors() }
 
 data class DynamicColors(
+    /** The accent as a fill or a tint. Text and icons on it use [onAccent], next to it [accentText]. */
     var niceColor: Color = Color(0xFF0733F5),
+    /** Text and icons placed on [niceColor]. */
+    val onAccent: Color = Color.White,
+    /** The accent as text or an icon on the app's surfaces and on its own light tint. */
+    val accentText: Color = Color(0xFF0733F5),
+    /** Reminder card text when a permission is missing. */
+    val permissionText: Color = Color(0xFF8A5400),
+    /** Reminder card text when the reminder time has passed. */
+    val expiredText: Color = Color(0xFFA83A00),
     val lightGray: Color = Color(0xFFF2F3FA),
     val blueToday: Color = Color(0xFF0733F5),
     val redYesterday: Color = Color(0xFFCF0C0C),
@@ -60,7 +69,7 @@ fun getCommonAccentColors(isDarkTheme: Boolean): List<Color> {
     }
 }
 
-private fun getThemeAdjustedAccentColor(color: Color, isDarkTheme: Boolean): Color {
+internal fun getThemeAdjustedAccentColor(color: Color, isDarkTheme: Boolean): Color {
     return if (isDarkTheme) {
         Color(
             red = (color.red + (1f - color.red) * 0.3f).coerceIn(0f, 1f),
@@ -79,6 +88,10 @@ fun createDynamicColors(accentColor: Color, isDarkTheme: Boolean): DynamicColors
 
     return DynamicColors(
         niceColor = adjustedAccentColor,
+        onAccent = contentColorOn(adjustedAccentColor),
+        accentText = readableAccent(adjustedAccentColor, isDarkTheme),
+        permissionText = readableAccent(Color(0xFFFFA726), isDarkTheme),
+        expiredText = readableAccent(Color(0xFFFF8A50), isDarkTheme),
         lightGray = if (isDarkTheme) Color(0xFF2A2D32) else Color(0xFFF2F3FA),
         blueToday = if (isDarkTheme) Color(0xFF4285F4) else Color(0xFF0733F5),
         redYesterday = if (isDarkTheme) Color(0xFFEF5350) else Color(0xFFCF0C0C),

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,7 +36,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
-import com.myapp.tadu.ui.theme.getCommonAccentColors
+import com.myapp.tadu.ui.theme.LocalDynamicColors
 import java.time.Instant
 
 enum class ReminderState {
@@ -66,14 +67,12 @@ fun ReminderSection(
         null -> isSystemInDarkTheme() // fallback when no VM passed
     }
 
-    val accentColorIndex by settingsViewModel.accentColorIndex.collectAsStateWithLifecycle()
-    val accentColor: Color = remember(accentColorIndex, isDarkTheme) {
-        val palette = getCommonAccentColors(isDarkTheme)
-        palette[accentColorIndex.coerceIn(0, palette.lastIndex)]
-    }
-
-
-
+    // Tints and borders use the fill colours, text and icons their readable variants.
+    val dynamicColors = LocalDynamicColors.current
+    val accentColor = dynamicColors.niceColor
+    val accentText = dynamicColors.accentText
+    val permissionText = dynamicColors.permissionText
+    val expiredText = dynamicColors.expiredText
 
     // Reminder configuration state
     var reminderConfig by remember {
@@ -242,39 +241,16 @@ fun ReminderSection(
     }
 
     val contentColor = when (reminderState) {
-        ReminderState.DISABLED -> if (isDarkTheme) {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-        } else Color.Gray
-        ReminderState.PERMISSION_DENIED -> Color(0xFFFFA726)
-        ReminderState.PENDING -> accentColor
-        ReminderState.ACTIVE -> accentColor
-        ReminderState.EXPIRED -> if (isDarkTheme) Color(0xFFFFAB91) else Color(0xFFE65100)
+        ReminderState.DISABLED -> MaterialTheme.colorScheme.onSurfaceVariant
+        ReminderState.PERMISSION_DENIED -> permissionText
+        ReminderState.PENDING -> accentText
+        ReminderState.ACTIVE -> accentText
+        ReminderState.EXPIRED -> expiredText
     }
 
-    val iconTint = when (reminderState) {
-        ReminderState.DISABLED -> if (isDarkTheme) {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-        } else Color.Gray
-        ReminderState.PERMISSION_DENIED -> Color(0xFFFFA726)
-        ReminderState.PENDING -> accentColor
-        ReminderState.ACTIVE -> accentColor
-        ReminderState.EXPIRED -> if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFFF7043)
-    }
-
-    // Helper: blend two colors together
-    fun blendColors(fg: Color, bg: Color, ratio: Float): Color {
-        return Color(
-            red = (fg.red * ratio + bg.red * (1 - ratio)),
-            green = (fg.green * ratio + bg.green * (1 - ratio)),
-            blue = (fg.blue * ratio + bg.blue * (1 - ratio)),
-            alpha = 1f
-        )
-    }
-
-// Choose background based on theme
+    // The dark card has an elevation, so its colour has to be opaque.
     val adjustedContainerColor = if (isDarkTheme) {
-        // Blend container with dark theme surface so it’s darker & subtle
-        blendColors(containerColor, MaterialTheme.colorScheme.surface, 0.25f)
+        containerColor.compositeOver(MaterialTheme.colorScheme.surface)
     } else {
         containerColor
     }
@@ -306,7 +282,7 @@ fun ReminderSection(
                         else -> Icons.Default.Notifications
                     },
                     contentDescription = stringResource(R.string.reminder_card_label),
-                    tint = iconTint,
+                    tint = contentColor,
                     modifier = Modifier.size(18.dp)
                 )
 
@@ -327,10 +303,8 @@ fun ReminderSection(
                         text = getReminderSubtitle(reminderState, reminderConfig, hasNotificationPermission, hasExactAlarmPermission),
                         fontSize = 12.sp,
                         color = when (reminderState) {
-                            ReminderState.EXPIRED, ReminderState.PERMISSION_DENIED -> contentColor.copy(alpha = 0.7f)
-                            else -> if (isDarkTheme) {
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                            } else Color.Gray
+                            ReminderState.EXPIRED, ReminderState.PERMISSION_DENIED -> contentColor
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier.padding(top = 1.dp)
                     )
@@ -341,18 +315,12 @@ fun ReminderSection(
                     checked = reminderConfig.enabled,
                     onCheckedChange = { enabled -> handleReminderToggle(enabled) },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = when (reminderState) {
-                            ReminderState.EXPIRED -> if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFFF7043)
-                            ReminderState.PERMISSION_DENIED -> Color(0xFFFFA726)
-                            else -> accentColor
-                        },
+                        checkedThumbColor = contentColor,
                         checkedTrackColor = when (reminderState) {
                             ReminderState.EXPIRED -> if (isDarkTheme) Color(0xFFFF8A65).copy(alpha = 0.4f) else Color(0xFFFF7043).copy(alpha = 0.3f)
                             ReminderState.PERMISSION_DENIED -> Color(0xFFFFA726).copy(alpha = 0.3f)
                             else -> accentColor.copy(alpha = 0.3f)
-                        },
-                        uncheckedThumbColor = if (isDarkTheme) MaterialTheme.colorScheme.onSurface else Color.White,
-                        uncheckedTrackColor = if (isDarkTheme) MaterialTheme.colorScheme.outline.copy(alpha = 0.4f) else Color.Gray.copy(alpha = 0.3f)
+                        }
                     ),
                     modifier = Modifier.scale(0.85f)
                 )
@@ -389,7 +357,7 @@ fun ReminderSection(
                                     imageVector = Icons.Default.Settings,
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
-                                    tint = Color(0xFFFFA726)
+                                    tint = permissionText
                                 )
                                 Text(
                                     if (missingPermissions.size > 1) {
@@ -405,13 +373,13 @@ fun ReminderSection(
                                         )
                                     },
                                     fontSize = 12.sp,
-                                    color = Color(0xFFFFA726),
+                                    color = permissionText,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
                         },
                         colors = AssistChipDefaults.assistChipColors(
-                            containerColor = Color(0xFFFFA726).copy(alpha = if (isDarkTheme) 0.2f else 0.1f)
+                            containerColor = Color(0xFFFFA726).copy(alpha = if (isDarkTheme) 0.15f else 0.1f)
                         ),
                         modifier = Modifier.height(28.dp)
                     )
@@ -430,17 +398,17 @@ fun ReminderSection(
                                     imageVector = Icons.Default.AccessTime,
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
-                                    tint = accentColor
+                                    tint = accentText
                                 )
                                 Text(
                                     stringResource(R.string.reminder_active_tap),
                                     fontSize = 12.sp,
-                                    color = accentColor
+                                    color = accentText
                                 )
                             }
                         },
                         colors = AssistChipDefaults.assistChipColors(
-                            containerColor = accentColor.copy(alpha = if (isDarkTheme) 0.2f else 0.1f)
+                            containerColor = accentColor.copy(alpha = if (isDarkTheme) 0.15f else 0.1f)
                         ),
                         modifier = Modifier.height(28.dp)
                     )
@@ -459,18 +427,18 @@ fun ReminderSection(
                                     imageVector = Icons.Default.AccessTime,
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
-                                    tint = if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFFF7043)
+                                    tint = expiredText
                                 )
                                 Text(
                                     stringResource(R.string.reminder_expired_tap),
                                     fontSize = 12.sp,
-                                    color = if (isDarkTheme) Color(0xFFFFAB91) else Color(0xFFE65100),
+                                    color = expiredText,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
                         },
                         colors = AssistChipDefaults.assistChipColors(
-                            containerColor = Color(0xFFFF8A50).copy(alpha = if (isDarkTheme) 0.2f else 0.12f)
+                            containerColor = Color(0xFFFF8A50).copy(alpha = if (isDarkTheme) 0.15f else 0.12f)
                         ),
                         modifier = Modifier.height(28.dp)
                     )
@@ -482,7 +450,7 @@ fun ReminderSection(
                         onClick = { showReminderDialog = true },
                         modifier = Modifier.fillMaxWidth().height(36.dp),
                         colors = ButtonDefaults.textButtonColors(
-                            contentColor = accentColor
+                            contentColor = accentText
                         )
                     ) {
                         Icon(
@@ -535,8 +503,8 @@ fun ReminderSection(
                                 },
                                 contentDescription = stringResource(R.string.reminder_set_title),
                                 tint = when (reminderState) {
-                                    ReminderState.EXPIRED -> if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFFF7043)
-                                    else -> accentColor
+                                    ReminderState.EXPIRED -> expiredText
+                                    else -> accentText
                                 },
                                 modifier = Modifier.size(20.dp)
                             )
@@ -568,13 +536,13 @@ fun ReminderSection(
                                         imageVector = Icons.Default.AccessTime,
                                         contentDescription = null,
                                         modifier = Modifier.size(14.dp),
-                                        tint = if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFFF7043)
+                                        tint = expiredText
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = stringResource(R.string.reminder_passed_message),
                                         fontSize = 12.sp,
-                                        color = if (isDarkTheme) Color(0xFFFFAB91) else Color(0xFFE65100),
+                                        color = expiredText,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }

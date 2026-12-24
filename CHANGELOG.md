@@ -79,6 +79,11 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Text and icons in or on the accent colour are readable with every accent in both themes
+  (contrast of at least 4.5:1). Buttons, the selected tab, and the selected calendar day
+  keep the picked accent and switch to black content where white is too faint. Orange,
+  teal, green, cyan, and red get a darker shade for text in the light theme. The reminder
+  card and the unselected tabs use theme colours instead of fixed grey and amber.
 - The Reminders screen counts down and marks a reminder as expired while it stays open. The
   reminder card in the task sheet does the same.
 - The calendar month grid marks the days that have tasks again, and screen readers hear
