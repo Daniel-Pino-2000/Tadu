@@ -79,6 +79,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Reminders no longer show task text on a lock screen that hides sensitive content. It says
+  only "A task is due".
 - Logs no longer contain task titles. Error logs for a failed maps launch or cloud sync keep
   the exception type and stack trace but drop its message, which could quote an address,
   a user id, or task text.

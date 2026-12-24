@@ -1,6 +1,7 @@
 package com.myapp.tadu.notifications
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -65,44 +66,10 @@ fun showNotification(
 
         ensureReminderChannel(context)
 
-        // The task id travels with the tap so MainActivity can open that task. CLEAR_TOP
-        // with SINGLE_TOP delivers the intent to the running activity instead of
-        // rebuilding the whole task stack.
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_TASK_ID, taskId)
-        }
-
         val notificationId = reminderIdFor(taskId)
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            notificationId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val notification = buildReminderNotification(
+            context, taskId, taskTitle, taskDescription, reminderText
         )
-
-        // Improved notification text content
-        val (notificationTitle, contentText, expandedText) = buildNotificationText(
-            taskTitle, taskDescription, reminderText, context.getString(R.string.notification_tap_to_open)
-        )
-
-        // Build notification
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_reminder)
-            .setContentTitle(notificationTitle)
-            .setContentText(contentText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
-            .setContentIntent(pendingIntent)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setAutoCancel(true)
-            .setDefaults(NotificationCompat.DEFAULT_ALL) // Better than manual vibration
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setWhen(System.currentTimeMillis())
-            .setShowWhen(true)
-            .build()
 
         // The task id is the notification id, so a second reminder for the same task
         // updates its notification and each task keeps a stable id that can be cancelled.
@@ -119,6 +86,67 @@ fun showNotification(
         Log.e("NotificationUtils", "Error showing notification for task $taskId", e)
     }
 }
+
+/**
+ * Builds the full reminder. It is private, so a lock screen that hides sensitive content
+ * shows [buildLockScreenVersion] instead. The channel sets no lock screen visibility of its
+ * own, which leaves the decision to this notification, also on existing installs.
+ */
+internal fun buildReminderNotification(
+    context: Context,
+    taskId: Long,
+    taskTitle: String,
+    taskDescription: String = "",
+    reminderText: String = "",
+): Notification {
+    // The task id travels with the tap so MainActivity can open that task. CLEAR_TOP
+    // with SINGLE_TOP delivers the intent to the running activity instead of
+    // rebuilding the whole task stack.
+    val intent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP
+        putExtra(EXTRA_TASK_ID, taskId)
+    }
+
+    val pendingIntent = PendingIntent.getActivity(
+        context,
+        reminderIdFor(taskId),
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    // Improved notification text content
+    val (notificationTitle, contentText, expandedText) = buildNotificationText(
+        taskTitle, taskDescription, reminderText, context.getString(R.string.notification_tap_to_open)
+    )
+
+    return NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_stat_reminder)
+        .setContentTitle(notificationTitle)
+        .setContentText(contentText)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
+        .setContentIntent(pendingIntent)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        .setAutoCancel(true)
+        .setDefaults(NotificationCompat.DEFAULT_ALL) // Better than manual vibration
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setPublicVersion(buildLockScreenVersion(context))
+        .setWhen(System.currentTimeMillis())
+        .setShowWhen(true)
+        .build()
+}
+
+/** What a locked screen shows when sensitive content is hidden. It must hold no task text. */
+private fun buildLockScreenVersion(context: Context): Notification =
+    NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_stat_reminder)
+        .setContentTitle(context.getString(R.string.notification_lock_screen_title))
+        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        .setWhen(System.currentTimeMillis())
+        .setShowWhen(true)
+        .build()
 
 /**
 * Builds well-formatted notification text following Material Design guidelines.

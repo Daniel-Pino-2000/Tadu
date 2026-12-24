@@ -6,6 +6,7 @@
     <string name="notification_channel_name">Task Reminders</string>
     <string name="notification_channel_description">Reminders for your scheduled tasks</string>
     <string name="notification_tap_to_open">Tap to open this task</string>
+    <string name="notification_lock_screen_title">A task is due</string>
     <string name="battery_optimization_title">Keep reminders on time</string>
     <string name="battery_optimization_message">Android can delay reminders to save battery.\n\nIf reminders arrive late, open battery settings and set Tadu to Unrestricted.\n\nYou can change this later in the system settings.</string>
     <string name="battery_optimization_open_settings">Open battery settings</string>
