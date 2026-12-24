@@ -84,6 +84,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
   keep the picked accent and switch to black content where white is too faint. Orange,
   teal, green, cyan, and red get a darker shade for text in the light theme. The reminder
   card and the unselected tabs use theme colours instead of fixed grey and amber.
+- The reminder bell on a task row changes when the reminder time passes while the list
+  stays open.
 - The Reminders screen counts down and marks a reminder as expired while it stays open. The
   reminder card in the task sheet does the same.
 - The calendar month grid marks the days that have tasks again, and screen readers hear
