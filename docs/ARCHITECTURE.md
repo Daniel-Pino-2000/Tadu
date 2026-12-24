@@ -67,6 +67,14 @@ Room exposes `Flow<List<Task>>` queries for pending, completed, deleted, finishe
 reminder, label, and per-id views. ViewModels expose those flows directly and Compose
 collects them, so database changes recompose the UI automatically.
 
+### Current date
+
+`CurrentDate` (`time/`) is the only source of "today" for the screens. It emits a new date
+at midnight and when the system reports a time, date, or time zone change.
+`TaskViewModel.today` exposes it only while a screen is visible, so the clock is read again
+when the app returns to the foreground. Composables take `today` from there instead of
+calling `LocalDate.now()`. Tests pass their own clock.
+
 ### Reminders
 
 1. `TaskViewModel.addTask` / `updateTask` / `restoreTask` call

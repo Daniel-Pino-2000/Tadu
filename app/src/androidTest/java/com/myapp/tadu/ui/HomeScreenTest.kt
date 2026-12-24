@@ -31,6 +31,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
@@ -52,6 +54,11 @@ class HomeScreenTest {
     }
 
     private fun todayTask(title: String) = Task(title = title, deadline = Deadline.from(LocalDate.now()))
+
+    private fun groupHeader(title: String) = compose.activity.getString(R.string.group_header, title, 1)
+
+    private fun dateHeader(date: LocalDate) =
+        groupHeader(date.format(DateTimeFormatter.ofPattern("MMMM d", Locale.ENGLISH)))
 
     /** Drags the row slowly, so only the distance decides and not a fling. */
     private fun dragRow(title: String, fractionOfWidth: Float) {
@@ -122,6 +129,25 @@ class HomeScreenTest {
 
         waitForText("Call the bank")
         assertEquals(Deadline.from(LocalDate.now()), env.allTasks().single().deadline)
+    }
+
+    @Test
+    fun todayFollowsTheClockWhileTheAppStaysOpen() {
+        val today = LocalDate.now()
+        val tomorrow = today.plusDays(1)
+        env.insert(todayTask("Buy milk"), Task(title = "Call the bank", deadline = Deadline.from(tomorrow)))
+        showHome()
+        waitForText("Buy milk")
+        waitForText(dateHeader(today))
+        compose.onAllNodesWithText("Call the bank").assertCountEquals(0)
+
+        env.moveClockByDays(1)
+
+        waitForText("Call the bank")
+        waitForText(dateHeader(tomorrow))
+        waitForText(groupHeader(compose.activity.getString(R.string.overdue)))
+        waitForText(compose.activity.getString(R.string.task_date_yesterday))
+        compose.onAllNodesWithText(dateHeader(today)).assertCountEquals(0)
     }
 
     @Test

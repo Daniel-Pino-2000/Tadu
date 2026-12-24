@@ -12,6 +12,8 @@ import com.myapp.tadu.notifications.AndroidReminderScheduler
 import com.myapp.tadu.notifications.ReminderRescheduleManager
 import com.myapp.tadu.notifications.ReminderScheduler
 import com.myapp.tadu.settings.createSettingsRepository
+import com.myapp.tadu.time.CurrentDate
+import com.myapp.tadu.time.systemDateChanges
 
 object Graph {
     lateinit var database: TaskDatabase
@@ -53,6 +55,9 @@ object Graph {
             notificationsEnabled = appContext.createSettingsRepository().notificationsEnabled,
         )
     }
+
+    /** The current date for the screens. It changes at midnight and with the system clock. */
+    val currentDate by lazy { CurrentDate(changes = appContext.systemDateChanges()) }
 
     fun provide(context: Context) {
         appContext = context.applicationContext

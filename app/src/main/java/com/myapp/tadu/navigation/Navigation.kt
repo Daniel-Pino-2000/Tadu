@@ -45,6 +45,7 @@ fun Navigation(
         factory = TaskViewModelFactory(
             taskRepository = Graph.taskRepository,
             reminderScheduler = Graph.reminderScheduler,
+            currentDate = Graph.currentDate,
         )
     )
 

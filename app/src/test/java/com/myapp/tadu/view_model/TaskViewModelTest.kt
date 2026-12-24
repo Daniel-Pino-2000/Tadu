@@ -5,8 +5,11 @@ import com.myapp.tadu.data.Task
 import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.remote.FakeTaskCloudService
 import com.myapp.tadu.notifications.ReminderScheduler
+import com.myapp.tadu.time.CurrentDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -16,6 +19,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskViewModelTest {
@@ -37,7 +44,7 @@ class TaskViewModelTest {
         val dao = FakeTaskDao()
         val scheduler = FakeReminderScheduler()
         val repository = TaskRepository(dao, FakeTaskCloudService(), this)
-        val viewModel = TaskViewModel(repository, scheduler, ioDispatcher = dispatcher)
+        val viewModel = TaskViewModel(repository, scheduler, CurrentDate(emptyFlow()), ioDispatcher = dispatcher)
 
         viewModel.addTask(
             Task(
@@ -49,6 +56,26 @@ class TaskViewModelTest {
         val storedId = dao.snapshot().single().id
         assertNotEquals(0L, storedId)
         assertEquals(storedId, scheduler.scheduled.single().id)
+    }
+
+    @Test
+    fun `today is read again when a screen returns`() = runTest(dispatcher) {
+        var now = Instant.parse("2026-12-24T12:00:00Z")
+        val viewModel = TaskViewModel(
+            TaskRepository(FakeTaskDao(), FakeTaskCloudService(), this),
+            FakeReminderScheduler(),
+            CurrentDate(emptyFlow()) { Clock.fixed(now, ZoneOffset.UTC) },
+            ioDispatcher = dispatcher,
+        )
+        val firstVisit = launch { viewModel.today.collect {} }
+        assertEquals(LocalDate.of(2026, 12, 24), viewModel.today.value)
+        firstVisit.cancel()
+
+        now = Instant.parse("2026-12-25T08:00:00Z")
+        val secondVisit = launch { viewModel.today.collect {} }
+
+        assertEquals(LocalDate.of(2026, 12, 25), viewModel.today.value)
+        secondVisit.cancel()
     }
 }
 

@@ -67,7 +67,14 @@ import com.myapp.tadu.view_model.TaskViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun TaskItem(task: Task, viewModel: TaskViewModel, currentRoute: String, undoToastManager: UndoToastManager, onClick: () -> Unit) {
+fun TaskItem(
+    task: Task,
+    viewModel: TaskViewModel,
+    currentRoute: String,
+    today: LocalDate,
+    undoToastManager: UndoToastManager,
+    onClick: () -> Unit,
+) {
     var isChecked by remember { mutableStateOf(task.isCompleted) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -189,7 +196,7 @@ fun TaskItem(task: Task, viewModel: TaskViewModel, currentRoute: String, undoToa
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             if (task.deadline.isNotEmpty()) {
-                                DeadlineItem(task, currentRoute)
+                                DeadlineItem(task, currentRoute, today)
                             }
 
                             Spacer(modifier = Modifier.weight(1f)) // Original spacer
@@ -266,8 +273,7 @@ private enum class DateStatus { UNKNOWN, TODAY, YESTERDAY, PAST, TOMORROW, FUTUR
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun DeadlineItem(task: Task, currentRoute: String) {
-    val today = LocalDate.now()
+fun DeadlineItem(task: Task, currentRoute: String, today: LocalDate) {
     val currentYear = today.year
 
     val yesterday = today.minusDays(1)

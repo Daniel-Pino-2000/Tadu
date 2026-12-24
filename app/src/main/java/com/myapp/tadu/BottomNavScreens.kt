@@ -111,6 +111,7 @@ import kotlinx.coroutines.CoroutineScope
 fun BottomNavScreens(
     viewModel: TaskViewModel,
     currentRoute: String,
+    today: LocalDate,
     modifier: Modifier = Modifier,
     undoToastManager: UndoToastManager
 ) {
@@ -122,8 +123,7 @@ fun BottomNavScreens(
     val searchFocusRequester = remember { FocusRequester() }
 
     // Memorize date calculations
-    val dateInfo = remember {
-        val today = LocalDate.now()
+    val dateInfo = remember(today) {
         val formatter = DateTimeFormatter.ofPattern("MMM dd yyyy", Locale.ENGLISH)
         val niceFormatter = DateTimeFormatter.ofPattern("MMMM d", Locale.ENGLISH)
         DateInfo(
@@ -229,7 +229,8 @@ fun BottomNavScreens(
             undoToastManager = undoToastManager,
             keyboardController = keyboardController,
             focusManager = focusManager,
-            listState
+            listState = listState,
+            today = today,
         )
     }
 }
@@ -742,7 +743,8 @@ private fun TaskList(
     undoToastManager: UndoToastManager,
     keyboardController: SoftwareKeyboardController?,
     focusManager: FocusManager,
-    listState: LazyListState
+    listState: LazyListState,
+    today: LocalDate,
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -897,6 +899,7 @@ private fun TaskList(
                                     task = task,
                                     viewModel = viewModel,
                                     currentRoute = currentRoute,
+                                    today = today,
                                     undoToastManager = undoToastManager,
                                     coroutineScope = coroutineScope,
                                     keyboardController = keyboardController,
@@ -935,6 +938,7 @@ private fun TaskList(
                             task = task,
                             viewModel = viewModel,
                             currentRoute = currentRoute,
+                            today = today,
                             undoToastManager = undoToastManager,
                             coroutineScope = coroutineScope,
                             keyboardController = keyboardController,
@@ -963,6 +967,7 @@ private fun SwipeableTaskItem(
     task: Task,
     viewModel: TaskViewModel,
     currentRoute: String,
+    today: LocalDate,
     undoToastManager: UndoToastManager,
     coroutineScope: CoroutineScope,
     keyboardController: SoftwareKeyboardController?,
@@ -1155,7 +1160,7 @@ private fun SwipeableTaskItem(
                 Box(modifier = Modifier.onSizeChanged { size ->
                     cardHeightPx = size.height
                 }) {
-                    TaskItem(task, viewModel, currentRoute, undoToastManager) {
+                    TaskItem(task, viewModel, currentRoute, today, undoToastManager) {
                         keyboardController?.hide()
                         focusManager.clearFocus()
                         viewModel.setId(task.id)

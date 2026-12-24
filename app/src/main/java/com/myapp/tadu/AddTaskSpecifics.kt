@@ -211,7 +211,8 @@ fun DeadlinePickerButton(
         if (viewModel.taskDeadline.isEmpty()) {
             Text(stringResource(R.string.deadline_label))
         } else {
-            val deadlineDate = Deadline.parse(viewModel.taskDeadline, LocalDate.now().year)
+            val today by viewModel.today.collectAsStateWithLifecycle()
+            val deadlineDate = Deadline.parse(viewModel.taskDeadline, today.year)
             if (deadlineDate == null) {
                 Text(stringResource(id = R.string.deadline_date_missing))
             } else {

@@ -17,10 +17,15 @@ import com.myapp.tadu.data.remote.UserRepository
 import com.myapp.tadu.notifications.ReminderScheduler
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.settings.createSettingsRepository
+import com.myapp.tadu.time.CurrentDate
 import com.myapp.tadu.view_model.AuthViewModel
 import com.myapp.tadu.view_model.TaskViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import java.time.Clock
+import java.time.Duration
 
 /**
  * The real screens on an in-memory database, with no account and no network.
@@ -37,7 +42,13 @@ class UiTestEnvironment(
 
     val repository = TaskRepository(database.taskDao(), NoCloud)
 
-    val taskViewModel = TaskViewModel(repository, NoAlarms)
+    private val clockOffset = MutableStateFlow(Duration.ZERO)
+
+    private val currentDate = CurrentDate(changes = clockOffset.map { }) {
+        Clock.offset(Clock.systemDefaultZone(), clockOffset.value)
+    }
+
+    val taskViewModel = TaskViewModel(repository, NoAlarms, currentDate)
 
     val settingsViewModel = SettingsViewModel(context.createSettingsRepository())
 
@@ -58,6 +69,11 @@ class UiTestEnvironment(
     }
 
     fun insert(vararg tasks: Task): List<Task> = runBlocking { tasks.map { repository.addTask(it) } }
+
+    /** Moves the app's clock, as if the app stayed open for [days] days. */
+    fun moveClockByDays(days: Long) {
+        clockOffset.value = Duration.ofDays(days)
+    }
 
     fun allTasks(): List<Task> = runBlocking { repository.getTasks().first() }
 
