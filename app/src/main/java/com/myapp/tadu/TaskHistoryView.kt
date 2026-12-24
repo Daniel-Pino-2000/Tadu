@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.navigation.NavHostController
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.settings.SettingsViewModel
@@ -324,21 +325,22 @@ fun cleanHistory(tasks: List<Task>, viewModel: TaskViewModel) {
 
 @Composable
 fun deleteHistoryDialog(viewModel: TaskViewModel, tasks: List<Task>, onDismiss: () -> Unit) {
+    // A second tap can arrive before the dialog has left the screen.
+    var confirmed by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)), // Semi-transparent backdrop
-        contentAlignment = Alignment.Center
-    ) {
+    // A window of its own: Back and a tap outside close it, and nothing behind it gets taps.
+    Dialog(onDismissRequest = onDismiss) {
         ConfirmationDialogCard(
             title = stringResource(R.string.delete_task_title),
             message = stringResource(R.string.history_delete_message),
             confirmText = stringResource(R.string.action_delete),
             confirmColor = MaterialTheme.colorScheme.error,
             onConfirm = {
-                onDismiss()
-                cleanHistory(tasks, viewModel)
+                if (!confirmed) {
+                    confirmed = true
+                    onDismiss()
+                    cleanHistory(tasks, viewModel)
+                }
             },
             onCancel = onDismiss,
         )

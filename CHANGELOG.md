@@ -79,6 +79,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The "Delete history" confirmation is a real dialog: Back and a tap outside close it without
+  deleting anything, taps no longer reach the screen behind it, and a double tap on Delete
+  deletes only once.
 - The delete dialog of a task in Task History dims the screen evenly instead of showing a
   darker band behind the card, and tapping anywhere outside the card closes it.
 - The Reminders list and the priority colours are readable in both themes (text at least 4.5:1,
