@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -61,16 +63,7 @@ fun TaskCalendarView(
     val selectedDate = pickedDate ?: today
     val tasks by viewModel.getPendingTasks.collectAsStateWithLifecycle(initialValue = listOf())
 
-    // Group tasks by their ISO local date, so the key does not depend on the locale.
-    val tasksByDate = remember(tasks, today.year) {
-        tasks.filter { !it.isDeleted && it.deadline.isNotEmpty() } // Only include tasks with deadlines
-            .mapNotNull { task ->
-                Deadline.parse(task.deadline, today.year)?.let { date ->
-                    Deadline.from(date) to task
-                }
-            }
-            .groupBy({ it.first }, { it.second })
-    }
+    val tasksByDate = remember(tasks, today.year) { groupTasksByDate(tasks, today.year) }
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -139,7 +132,7 @@ fun TaskCalendarView(
             ) {
                 SelectedDayTasks(
                     selectedDate = selectedDate,
-                    tasks = tasksByDate[Deadline.from(selectedDate)] ?: emptyList(),
+                    tasks = tasksByDate[selectedDate] ?: emptyList(),
                     onTaskClick = onTaskClick,
                     onTaskDelete = { task -> viewModel.deleteTask(task.id) },
                     onAddTaskClick = {
@@ -152,6 +145,15 @@ fun TaskCalendarView(
     }
 }
 
+/**
+ * The tasks of each day that has any. The grid and the list under it both read this map,
+ * and the [LocalDate] key keeps them from looking a day up in two different formats.
+ */
+@RequiresApi(Build.VERSION_CODES.O)
+internal fun groupTasksByDate(tasks: List<Task>, currentYear: Int): Map<LocalDate, List<Task>> =
+    tasks.filterNot { it.isDeleted }
+        .mapNotNull { task -> Deadline.parse(task.deadline, currentYear)?.let { it to task } }
+        .groupBy({ it.first }, { it.second })
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -255,7 +257,7 @@ private fun CalendarGrid(
     yearMonth: YearMonth,
     today: LocalDate,
     selectedDate: LocalDate,
-    tasksByDate: Map<String, List<Task>>,
+    tasksByDate: Map<LocalDate, List<Task>>,
     onDateClick: (LocalDate) -> Unit,
     onTaskClick: (Task?) -> Unit
 ) {
@@ -288,9 +290,7 @@ private fun CalendarGrid(
                 date = date,
                 isToday = date == today,
                 isSelected = date == selectedDate,
-                taskCount = date?.let {
-                    tasksByDate[it.format(DateTimeFormatter.ofPattern("MMM dd yyyy"))]?.size
-                } ?: 0,
+                taskCount = date?.let { tasksByDate[it]?.size } ?: 0,
                 onDateClick = onDateClick,
                 modifier = Modifier
                     .aspectRatio(1f)
@@ -356,8 +356,13 @@ private fun CalendarDay(
                 if (taskCount > 0) {
                     Spacer(modifier = Modifier.height(4.dp))
 
+                    // The dots carry no text, so screen readers get the count in words.
+                    val countDescription =
+                        pluralStringResource(R.plurals.calendar_task_count, taskCount, taskCount)
+
                     // Multiple dots for multiple tasks (max 3 dots)
                     Row(
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = countDescription },
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         repeat(minOf(taskCount, 3)) {

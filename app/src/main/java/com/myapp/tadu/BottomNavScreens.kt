@@ -125,11 +125,9 @@ fun BottomNavScreens(
 
     // Memorize date calculations
     val dateInfo = remember(today) {
-        val formatter = DateTimeFormatter.ofPattern("MMM dd yyyy", Locale.ENGLISH)
         val niceFormatter = DateTimeFormatter.ofPattern("MMMM d", Locale.ENGLISH)
         DateInfo(
             today = today,
-            formatter = formatter,
             niceFormatter = niceFormatter,
             currentYear = today.year,
             nicerDate = today.format(niceFormatter)
@@ -240,7 +238,6 @@ fun BottomNavScreens(
 // Data class for date information
 private data class DateInfo(
     val today: LocalDate,
-    val formatter: DateTimeFormatter,
     val niceFormatter: DateTimeFormatter,
     val currentYear: Int,
     val nicerDate: String
