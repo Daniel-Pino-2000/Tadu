@@ -3,6 +3,7 @@ package com.myapp.tadu.time
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -18,6 +19,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -40,6 +42,14 @@ class CurrentDateTest {
         val seen = mutableListOf<LocalDate>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             currentDate().dates.toList(seen)
+        }
+        return seen
+    }
+
+    private fun TestScope.collectMinutes(): List<LocalTime> {
+        val seen = mutableListOf<LocalTime>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            currentDate().minutes.map { it.atZone(zone).toLocalTime() }.toList(seen)
         }
         return seen
     }
@@ -110,5 +120,38 @@ class CurrentDateTest {
         startAt("2026-12-26T12:00:00")
 
         assertEquals(LocalDate.of(2026, 12, 26), currentDate.dates.first())
+    }
+
+    @Test
+    fun `the time ticks at the start of every minute`() = runTest {
+        startAt("2026-12-24T10:00:40.500")
+        val seen = collectMinutes()
+        assertEquals(listOf(LocalTime.parse("10:00:40.500")), seen)
+
+        advanceTimeBy(Duration.ofMillis(19_500).toMillis())
+        assertEquals(1, seen.size)
+        runCurrent()
+        assertEquals(LocalTime.of(10, 1), seen.last())
+
+        advanceTimeBy(Duration.ofMinutes(2).toMillis())
+        runCurrent()
+        assertEquals(LocalTime.of(10, 3), seen.last())
+        assertEquals(4, seen.size)
+    }
+
+    @Test
+    fun `a manual clock change updates the time and the next minute`() = runTest {
+        startAt("2026-12-24T10:00:40")
+        val seen = collectMinutes()
+
+        startAt("2026-12-24T12:30:10")
+        changes.emit(Unit)
+        runCurrent()
+        assertEquals(LocalTime.of(12, 30, 10), seen.last())
+
+        advanceTimeBy(Duration.ofSeconds(50).toMillis())
+        runCurrent()
+        assertEquals(LocalTime.of(12, 31), seen.last())
+        assertEquals(3, seen.size)
     }
 }

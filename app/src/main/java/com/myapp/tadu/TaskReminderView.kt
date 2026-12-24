@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +35,7 @@ import androidx.navigation.NavHostController
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.view_model.TaskViewModel
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.util.*
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -46,6 +46,7 @@ fun TaskRemindersScreen(
     navController: NavHostController
 ) {
     val allTasks by viewModel.getTasksWithReminders.collectAsStateWithLifecycle(emptyList())
+    val now by viewModel.now.collectAsStateWithLifecycle()
 
     // Always recompute based on latest data
     val tasksWithReminders = allTasks.filter {
@@ -56,9 +57,8 @@ fun TaskRemindersScreen(
     }
 
     // Always recompute groups (no remember)
-    val now = System.currentTimeMillis()
-    val activeReminders = tasksWithReminders.filter { it.reminderTime!! > now }
-    val expiredReminders = tasksWithReminders.filter { it.reminderTime!! <= now }
+    val activeReminders = tasksWithReminders.filterNot { isReminderExpired(it.reminderTime!!, now) }
+    val expiredReminders = tasksWithReminders.filter { isReminderExpired(it.reminderTime!!, now) }
 
     var showDeleteDialog by remember { mutableStateOf<Task?>(null) }
     var showReminderDialog by remember { mutableStateOf(false) }
@@ -118,6 +118,7 @@ fun TaskRemindersScreen(
                     ) { task ->
                         MinimalTaskCard(
                             task = task,
+                            now = now,
                             onEdit = {
                                 editingTaskKey = task.id.toString()
                                 reminderConfig = reminderConfig.copy(
@@ -317,26 +318,24 @@ fun StatusSummary(
 @Composable
 fun MinimalTaskCard(
     task: Task,
+    now: Instant,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val timeFormatter = remember { SimpleDateFormat("MMM dd, h:mm a", Locale.getDefault()) }
-    val context = LocalContext.current
-    val isExpired = task.reminderTime!! <= System.currentTimeMillis()
+    val timeLeft = reminderTimeLeft(task.reminderTime!!, now)
+    val isExpired = timeLeft == ReminderTimeLeft.Expired
 
     val priority = task.priority.toIntOrNull() ?: 4
 
     // Relative time text
-    val timeText = remember(task.reminderTime) {
-        val diff = task.reminderTime!! - System.currentTimeMillis()
-        when {
-            diff <= 0 -> context.getString(R.string.reminder_expired)
-            diff < 60 * 1000 -> context.getString(R.string.reminder_now)
-            diff < 60 * 60 * 1000 -> "${(diff / (60 * 1000)).toInt()}m"
-            diff < 24 * 60 * 60 * 1000 -> "${(diff / (60 * 60 * 1000)).toInt()}h"
-            else -> "${(diff / (24 * 60 * 60 * 1000)).toInt()}d"
-        }
+    val timeText = when (timeLeft) {
+        ReminderTimeLeft.Expired -> stringResource(R.string.reminder_expired)
+        ReminderTimeLeft.LessThanAMinute -> stringResource(R.string.reminder_now)
+        is ReminderTimeLeft.Minutes -> stringResource(R.string.reminder_minutes_left, timeLeft.count)
+        is ReminderTimeLeft.Hours -> stringResource(R.string.reminder_hours_left, timeLeft.count)
+        is ReminderTimeLeft.Days -> stringResource(R.string.reminder_days_left, timeLeft.count)
     }
 
     // Colors (animate to avoid harsh jumps). Keep geometry constant to prevent layout jitter.

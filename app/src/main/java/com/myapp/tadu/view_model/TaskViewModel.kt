@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 
 class TaskViewModel(
@@ -38,6 +39,10 @@ class TaskViewModel(
      */
     val today: StateFlow<LocalDate> = currentDate.dates
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), currentDate.today())
+
+    /** The current time, for reminders. It ticks every minute, only while a screen reads it. */
+    val now: StateFlow<Instant> = currentDate.minutes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), currentDate.now())
 
     var taskHasBeenChanged by mutableStateOf(false)
     var taskTitleState by mutableStateOf("")

@@ -1,22 +1,28 @@
 package com.myapp.tadu.view_model
 
+import com.myapp.tadu.ReminderTimeLeft
 import com.myapp.tadu.data.FakeTaskDao
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.remote.FakeTaskCloudService
 import com.myapp.tadu.notifications.ReminderScheduler
+import com.myapp.tadu.reminderTimeLeft
 import com.myapp.tadu.time.CurrentDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Clock
@@ -76,6 +82,44 @@ class TaskViewModelTest {
 
         assertEquals(LocalDate.of(2026, 12, 25), viewModel.today.value)
         secondVisit.cancel()
+    }
+
+    @Test
+    fun `a reminder counts down and expires only while a screen is open`() = runTest(dispatcher) {
+        val start = Instant.parse("2026-12-24T10:00:30Z")
+        val reminder = Instant.parse("2026-12-24T10:03:00Z").toEpochMilli()
+        var clockReads = 0
+        val viewModel = TaskViewModel(
+            TaskRepository(FakeTaskDao(), FakeTaskCloudService(), this),
+            FakeReminderScheduler(),
+            CurrentDate(emptyFlow()) {
+                clockReads++
+                Clock.fixed(start.plusMillis(currentTime), ZoneOffset.UTC)
+            },
+            ioDispatcher = dispatcher,
+        )
+        val labels = mutableListOf<ReminderTimeLeft>()
+        val screen = launch { viewModel.now.collect { labels += reminderTimeLeft(reminder, it) } }
+
+        advanceTimeBy(150_000)
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                ReminderTimeLeft.Minutes(2),
+                ReminderTimeLeft.Minutes(2),
+                ReminderTimeLeft.Minutes(1),
+                ReminderTimeLeft.Expired,
+            ),
+            labels,
+        )
+
+        screen.cancel()
+        runCurrent()
+        val readsWhenHidden = clockReads
+        advanceTimeBy(600_000)
+        assertEquals(readsWhenHidden, clockReads)
+        assertTrue(readsWhenHidden > 0)
     }
 }
 
