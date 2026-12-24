@@ -25,7 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.settings.SettingsViewModel
-import com.myapp.tadu.ui.theme.LocalDynamicColors
 import com.myapp.tadu.view_model.TaskViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -221,7 +220,7 @@ fun EmptyHistoryState(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(R.string.history_empty_subtitle),
                 fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 32.dp)
             )
@@ -298,7 +297,8 @@ fun TaskHistoryItem(task: Task, viewModel: TaskViewModel, onClick: () -> Unit) {
                 Text(
                     text = priorityLabel,
                     fontSize = 12.sp,
-                    color = priorityColor,
+                    // Blended with the text colour, so it is readable on its own tint in both themes
+                    color = lerp(priorityColor, MaterialTheme.colorScheme.onSurface, 0.5f),
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -328,70 +328,19 @@ fun deleteHistoryDialog(viewModel: TaskViewModel, tasks: List<Task>, onDismiss: 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0x80000000)), // Semi-transparent backdrop
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)), // Semi-transparent backdrop
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(min = 280.dp, max = 320.dp)
-                .background(Color.White, shape = RoundedCornerShape(16.dp))
-                .padding(20.dp),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Dialog title
-            Text(
-                text = stringResource(R.string.delete_task_title),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.Black,
-                lineHeight = 24.sp
-            )
-            // Dialog message
-            Text(
-                text = stringResource(R.string.history_delete_message),
-                fontSize = 14.sp,
-                color = Color(0xFF757575),
-                lineHeight = 20.sp
-            )
-            // Action buttons
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
-            ) {
-                // Cancel button
-                TextButton(
-                    onClick = {
-                        onDismiss()
-                    },
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.action_cancel),
-                        color = LocalDynamicColors.current.niceColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                // Delete button
-                TextButton(
-                    onClick = {
-                        onDismiss()
-                        cleanHistory(tasks, viewModel)
-
-                    },
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.action_delete),
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
+        ConfirmationDialogCard(
+            title = stringResource(R.string.delete_task_title),
+            message = stringResource(R.string.history_delete_message),
+            confirmText = stringResource(R.string.action_delete),
+            confirmColor = MaterialTheme.colorScheme.error,
+            onConfirm = {
+                onDismiss()
+                cleanHistory(tasks, viewModel)
+            },
+            onCancel = onDismiss,
+        )
     }
 }

@@ -79,6 +79,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The "Discard changes" and "Delete permanently" dialogs, the Search screen, the empty
+  states, the date colours, and the history priority chips follow the dark theme. With the
+  default accent colour, their text has a contrast of at least 4.5:1 in both themes.
 - "Today" follows the clock while the app stays open. The task list, the date header, the
   date colours, the calendar, and the day on the Today tab change at midnight, after a
   time or time zone change, and when the app returns to the foreground.

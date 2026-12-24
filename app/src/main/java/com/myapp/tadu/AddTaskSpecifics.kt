@@ -59,7 +59,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -248,9 +247,9 @@ fun DeadlinePickerButton(
 fun DropUpPriorityButton(viewModel: TaskViewModel, isHistoryMode: Boolean) {
     var expanded by remember { mutableStateOf(false) }
 
-    val red = colorResource(id = R.color.red_yesterday)
-    val orange = colorResource(id = R.color.orange)
-    val blue = colorResource(id = R.color.blue_today)
+    val red = LocalDynamicColors.current.redYesterday
+    val orange = LocalDynamicColors.current.orange
+    val blue = LocalDynamicColors.current.blueToday
     val gray = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
 
     val priority = viewModel.taskPriority

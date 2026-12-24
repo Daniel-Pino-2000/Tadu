@@ -1,7 +1,6 @@
 package com.myapp.tadu
 
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -233,7 +232,7 @@ fun AddTaskView(
         // Common text style for input fields
         val textStyle = TextStyle(
             fontSize = 20.sp,
-            color = Color.Black
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Column(modifier = Modifier.padding(6.dp).navigationBarsPadding() ) {
@@ -245,7 +244,7 @@ fun AddTaskView(
                 onValueChange = { newValue ->
                     viewModel.onTaskTitleChanged(newValue)
                 },
-                textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+                textStyle = textStyle,
                 placeholder = {
                     Text(
                         stringResource(R.string.task_title_hint),
@@ -340,12 +339,12 @@ fun AddTaskView(
                                     text = stringResource(R.string.reminder_was_set),
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Color.Gray
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = text,
                                     fontSize = 13.sp,
-                                    color = Color.Gray,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 2.dp)
                                 )
                             }
@@ -519,66 +518,23 @@ fun AddTaskView(
                         .fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(min = 280.dp, max = 320.dp)
-                            .background(Color.White, shape = RoundedCornerShape(16.dp))
-                            .padding(20.dp),
-                        horizontalAlignment = Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.discard_changes_title),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.Black,
-                            lineHeight = 24.sp
-                        )
-                        Text(
-                            text = stringResource(R.string.discard_changes_message),
-                            fontSize = 14.sp,
-                            color = Color(0xFF757575),
-                            lineHeight = 20.sp
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
-                        ) {
-                            // Cancel — keep the sheet open
-                            TextButton(
-                                onClick = {
-                                    openConfirmDialog.value = false
-                                    allowDismiss.value = false
-                                },
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_cancel),
-                                    color = LocalDynamicColors.current.niceColor,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                            // Discard — animate sheet away, then notify parent
-                            TextButton(
-                                onClick = {
-                                    openConfirmDialog.value = false
-                                    allowDismiss.value = true
-                                    animateDismiss { onDismiss() }
-                                },
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_discard),
-                                    color = LocalDynamicColors.current.niceColor,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
+                    ConfirmationDialogCard(
+                        title = stringResource(R.string.discard_changes_title),
+                        message = stringResource(R.string.discard_changes_message),
+                        confirmText = stringResource(R.string.action_discard),
+                        confirmColor = LocalDynamicColors.current.niceColor,
+                        onConfirm = {
+                            // Animate the sheet away, then notify the parent
+                            openConfirmDialog.value = false
+                            allowDismiss.value = true
+                            animateDismiss { onDismiss() }
+                        },
+                        onCancel = {
+                            // Keep the sheet open
+                            openConfirmDialog.value = false
+                            allowDismiss.value = false
+                        },
+                    )
                 }
             }
         }
@@ -589,68 +545,22 @@ fun AddTaskView(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0x80000000)),
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(min = 280.dp, max = 320.dp)
-                            .background(Color.White, shape = RoundedCornerShape(16.dp))
-                            .padding(20.dp),
-                        horizontalAlignment = Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.delete_task_title),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.Black,
-                            lineHeight = 24.sp
-                        )
-                        Text(
-                            text = stringResource(R.string.delete_task_message),
-                            fontSize = 14.sp,
-                            color = Color(0xFF757575),
-                            lineHeight = 20.sp
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
-                        ) {
-                            // Cancel
-                            TextButton(
-                                onClick = {
-                                    openDeleteDialog.value = false
-                                },
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_cancel),
-                                    color = LocalDynamicColors.current.niceColor,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                            // Delete — animate sheet away, then notify parent
-                            TextButton(
-                                onClick = {
-                                    openDeleteDialog.value = false
-                                    onDelete?.invoke(id)
-                                    animateDismiss { onDismiss() }
-                                },
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_delete),
-                                    color = MaterialTheme.colorScheme.error,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
+                    ConfirmationDialogCard(
+                        title = stringResource(R.string.delete_task_title),
+                        message = stringResource(R.string.delete_task_message),
+                        confirmText = stringResource(R.string.action_delete),
+                        confirmColor = MaterialTheme.colorScheme.error,
+                        onConfirm = {
+                            // Animate the sheet away, then notify the parent
+                            openDeleteDialog.value = false
+                            onDelete?.invoke(id)
+                            animateDismiss { onDismiss() }
+                        },
+                        onCancel = { openDeleteDialog.value = false },
+                    )
                 }
             }
         }

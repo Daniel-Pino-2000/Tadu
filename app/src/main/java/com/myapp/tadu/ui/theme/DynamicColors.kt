@@ -17,15 +17,17 @@ val LocalDynamicColors = compositionLocalOf { DynamicColors() }
 data class DynamicColors(
     var niceColor: Color = Color(0xFF0733F5),
     val lightGray: Color = Color(0xFFF2F3FA),
-    val blueToday: Color = Color(0xFF1976D2),
+    val blueToday: Color = Color(0xFF0733F5),
     val redYesterday: Color = Color(0xFFCF0C0C),
-    val greenTomorrow: Color = Color(0xFF08A625),
+    val greenTomorrow: Color = Color(0xFF2E7D32),
     val orange: Color = Color(0xFFF56642),
     val priorityBlue: Color = Color(0xFFA3ADF8),
     val priorityRed: Color = Color(0xFFDFB3B3),
     val priorityOrange: Color = Color(0xFFDFBCA8),
     val searchBarGray: Color = Color(0xFF8494AD),
-    val dropMenuIconGray: Color = Color(0xFF696766)
+    val dropMenuIconGray: Color = Color(0xFF696766),
+    /** Secondary text on the page background. At least 4.5:1 there in both themes. */
+    val mutedText: Color = Color(0xFF757575),
 ) {
     var niceColorState by mutableStateOf(niceColor)
 }
@@ -72,7 +74,6 @@ private fun getThemeAdjustedAccentColor(color: Color, isDarkTheme: Boolean): Col
 }
 
 // Updated to accept isDarkTheme parameter instead of using isSystemInDarkTheme()
-@Composable
 fun createDynamicColors(accentColor: Color, isDarkTheme: Boolean): DynamicColors {
     val adjustedAccentColor = getThemeAdjustedAccentColor(accentColor, isDarkTheme)
 
@@ -81,13 +82,14 @@ fun createDynamicColors(accentColor: Color, isDarkTheme: Boolean): DynamicColors
         lightGray = if (isDarkTheme) Color(0xFF2A2D32) else Color(0xFFF2F3FA),
         blueToday = if (isDarkTheme) Color(0xFF4285F4) else Color(0xFF0733F5),
         redYesterday = if (isDarkTheme) Color(0xFFEF5350) else Color(0xFFCF0C0C),
-        greenTomorrow = if (isDarkTheme) Color(0xFF66BB6A) else Color(0xFF08A625),
+        greenTomorrow = if (isDarkTheme) Color(0xFF66BB6A) else Color(0xFF2E7D32),
         orange = if (isDarkTheme) Color(0xFFFF8A65) else Color(0xFFF56642),
         priorityBlue = if (isDarkTheme) Color(0xFF90CAF9) else Color(0xFFA3ADF8),
         priorityRed = if (isDarkTheme) Color(0xFFFFCDD2) else Color(0xFFDFB3B3),
         priorityOrange = if (isDarkTheme) Color(0xFFFFE0B2) else Color(0xFFDFBCA8),
         searchBarGray = if (isDarkTheme) Color(0xFFB0BEC5) else Color(0xFF8494AD),
-        dropMenuIconGray = if (isDarkTheme) Color(0xFF9E9E9E) else Color(0xFF696766)
+        dropMenuIconGray = if (isDarkTheme) Color(0xFF9E9E9E) else Color(0xFF696766),
+        mutedText = if (isDarkTheme) Color(0xFF9E9E9E) else Color(0xFF757575),
     )
 }
 

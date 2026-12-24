@@ -95,6 +95,7 @@ import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
+import com.myapp.tadu.ui.theme.DynamicColors
 import com.myapp.tadu.ui.theme.LocalDynamicColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.focus.FocusManager
@@ -162,12 +163,13 @@ fun BottomNavScreens(
     }
 
     // Get colors outside of remember block for consistency
-    val niceColor = LocalDynamicColors.current.niceColor
+    val dynamicColors = LocalDynamicColors.current
+    val niceColor = dynamicColors.niceColor
     val context = LocalContext.current
 
     // Memoize grouped tasks with better performance
-    val groupedTasks = remember(tasksToDisplay, dateInfo, currentRoute, searchQuery, selectedLabel, niceColor, context) {
-        groupTasks(tasksToDisplay, currentRoute, searchQuery, selectedLabel, dateInfo, niceColor, context)
+    val groupedTasks = remember(tasksToDisplay, dateInfo, currentRoute, searchQuery, selectedLabel, dynamicColors, context) {
+        groupTasks(tasksToDisplay, currentRoute, searchQuery, selectedLabel, dateInfo, dynamicColors, context)
     }
 
     // Memoize label data
@@ -287,7 +289,7 @@ private fun groupTasks(
     searchQuery: String,
     selectedLabel: String?,
     dateInfo: DateInfo,
-    niceBlueColor: Color,
+    colors: DynamicColors,
     context: Context
 ): List<TaskGroup> {
     return when {
@@ -301,7 +303,7 @@ private fun groupTasks(
                     selectedLabel != null -> context.getString(R.string.tasks_with_label, selectedLabel)
                     else -> context.getString(R.string.tasks_title)
                 }
-                listOf(TaskGroup(title, sortedTasks, niceBlueColor))
+                listOf(TaskGroup(title, sortedTasks, colors.niceColor))
             } else {
                 emptyList()
             }
@@ -309,7 +311,7 @@ private fun groupTasks(
         currentRoute == "inbox" -> {
             if (tasksToDisplay.isNotEmpty()) {
                 val sortedTasks = tasksToDisplay.sortedBy { it.date }
-                listOf(TaskGroup(context.getString(R.string.all_tasks), sortedTasks, Color.Gray))
+                listOf(TaskGroup(context.getString(R.string.all_tasks), sortedTasks, colors.mutedText))
             } else {
                 emptyList()
             }
@@ -324,9 +326,9 @@ private fun groupTasks(
             }
 
             listOfNotNull(
-                if (overdueTasks.isNotEmpty()) TaskGroup(context.getString(R.string.overdue), sortByPriority(overdueTasks), Color.Red) else null,
-                if (todayTasks.isNotEmpty()) TaskGroup(dateInfo.nicerDate, sortByPriority(todayTasks), niceBlueColor) else null,
-                if (futureTasks.isNotEmpty()) TaskGroup(context.getString(R.string.upcoming), sortByPriority(futureTasks), Color.Gray) else null
+                if (overdueTasks.isNotEmpty()) TaskGroup(context.getString(R.string.overdue), sortByPriority(overdueTasks), colors.redYesterday) else null,
+                if (todayTasks.isNotEmpty()) TaskGroup(dateInfo.nicerDate, sortByPriority(todayTasks), colors.niceColor) else null,
+                if (futureTasks.isNotEmpty()) TaskGroup(context.getString(R.string.upcoming), sortByPriority(futureTasks), colors.mutedText) else null
             )
         }
     }
@@ -379,7 +381,7 @@ private fun SearchSection(
         placeholder = {
             Text(
                 text = stringResource(R.string.search_hint),
-                color = colorScheme.onSurfaceVariant.copy(alpha = 0.6f) // subtle adaptive text
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.8f) // subtle adaptive text
             )
         },
         leadingIcon = {
@@ -489,7 +491,7 @@ private fun SelectedLabelSection(
             Text(
                 text = stringResource(R.string.labels_showing),
                 fontSize = 14.sp,
-                color = Color(0xFF757575),
+                color = LocalDynamicColors.current.mutedText,
                 fontWeight = FontWeight.Normal
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -529,7 +531,7 @@ private fun LabelFilterSection(
                     text = stringResource(R.string.labels_filter_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF424242)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Box(
@@ -596,7 +598,7 @@ private fun LabelChip(
                 Text(
                     text = count.toString(),
                     fontSize = 10.sp,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     fontWeight = FontWeight.Bold,
                     lineHeight = 10.sp,
                     textAlign = TextAlign.Center,
@@ -708,7 +710,7 @@ private fun LottieEmptyState(
             text = mainMessage,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF2E7D32),
+            color = LocalDynamicColors.current.greenTomorrow,
             textAlign = TextAlign.Center,
             lineHeight = 32.sp
         )
@@ -719,7 +721,7 @@ private fun LottieEmptyState(
         Text(
             text = subMessage,
             fontSize = 18.sp,
-            color = Color(0xFF757575),
+            color = LocalDynamicColors.current.mutedText,
             textAlign = TextAlign.Center,
             lineHeight = 26.sp,
             modifier = Modifier.padding(horizontal = 16.dp)
@@ -782,14 +784,14 @@ private fun TaskList(
                                         text = message,
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = Color(0xFF616161),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = stringResource(R.string.search_try_other),
                                         fontSize = 16.sp,
-                                        color = Color(0xFF9E9E9E),
+                                        color = LocalDynamicColors.current.mutedText,
                                         textAlign = TextAlign.Center
                                     )
                                 }
@@ -826,14 +828,14 @@ private fun TaskList(
                                                 text = stringResource(R.string.no_labels_found),
                                                 fontSize = 20.sp,
                                                 fontWeight = FontWeight.Medium,
-                                                color = Color(0xFF616161),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 textAlign = TextAlign.Center
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Text(
                                                 text = stringResource(R.string.no_labels_message),
                                                 fontSize = 16.sp,
-                                                color = Color(0xFF9E9E9E),
+                                                color = LocalDynamicColors.current.mutedText,
                                                 textAlign = TextAlign.Center,
                                                 modifier = Modifier.padding(horizontal = 16.dp)
                                             )
@@ -861,14 +863,14 @@ private fun TaskList(
                                                 text = stringResource(R.string.search_ready_title),
                                                 fontSize = 20.sp,
                                                 fontWeight = FontWeight.Medium,
-                                                color = Color(0xFF616161),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 textAlign = TextAlign.Center
                                             )
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Text(
                                                 text = stringResource(R.string.search_ready_message),
                                                 fontSize = 16.sp,
-                                                color = Color(0xFF9E9E9E),
+                                                color = LocalDynamicColors.current.mutedText,
                                                 textAlign = TextAlign.Center,
                                                 modifier = Modifier.padding(horizontal = 16.dp)
                                             )
