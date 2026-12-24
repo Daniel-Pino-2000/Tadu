@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.myapp.tadu.CalendarTodayIcons
+import java.time.LocalDate
 
 sealed class Screen(val title: String, val route: String) {
 
@@ -23,30 +24,30 @@ sealed class Screen(val title: String, val route: String) {
     sealed class BottomScreen(
         val bTitle: String,
         val bRoute: String,
-        val unselectedIcon: ImageVector,
-        val selectedIcon: ImageVector
+        val unselectedIcon: (today: LocalDate) -> ImageVector,
+        val selectedIcon: (today: LocalDate) -> ImageVector
     ) : Screen(bTitle, bRoute) {
 
         @RequiresApi(Build.VERSION_CODES.O)
         object Today: BottomScreen(
             bTitle = "Today",
             bRoute = "today",
-            unselectedIcon = CalendarTodayIcons.getOutlinedIcon(),
-            selectedIcon = CalendarTodayIcons.getFilledIcon()
+            unselectedIcon = { today -> CalendarTodayIcons.getOutlinedIcon(today.dayOfMonth) },
+            selectedIcon = { today -> CalendarTodayIcons.getFilledIcon(today.dayOfMonth) }
         )
 
         object Inbox: BottomScreen(
             bTitle = "Inbox",
             bRoute = "inbox",
-            unselectedIcon = Icons.Outlined.Inbox,
-            selectedIcon = Icons.Filled.Inbox
+            unselectedIcon = { Icons.Outlined.Inbox },
+            selectedIcon = { Icons.Filled.Inbox }
         )
 
         object Search: BottomScreen(
             bTitle = "Search",
             bRoute = "search",
-            unselectedIcon = Icons.Outlined.Search,
-            selectedIcon = Icons.Filled.Search
+            unselectedIcon = { Icons.Outlined.Search },
+            selectedIcon = { Icons.Filled.Search }
         )
     }
 }

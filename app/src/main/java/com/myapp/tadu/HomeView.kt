@@ -38,7 +38,6 @@ import com.myapp.tadu.ui.theme.LocalDynamicColors
 import com.myapp.tadu.view_model.TaskViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @RequiresApi(Build.VERSION_CODES.O)
@@ -51,6 +50,7 @@ fun HomeView(
     onOpenTaskHandled: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -78,7 +78,7 @@ fun HomeView(
 
     Scaffold(
         bottomBar = {
-            BottomBar(currentScreen, currentRoute) { route -> currentRoute = route }
+            BottomBar(currentScreen, currentRoute, today) { route -> currentRoute = route }
         },
         containerColor = MaterialTheme.colorScheme.background,
 
@@ -114,6 +114,7 @@ fun HomeView(
                 BottomNavScreens(
                     viewModel = viewModel,
                     currentRoute = currentRoute,
+                    today = today,
                     undoToastManager = undoToastManager,
                     modifier = Modifier.padding(innerPadding)
                 )
@@ -159,7 +160,7 @@ fun HomeView(
                 if (!uiState.taskBeingEdited) {
                     // Set today's date as deadline if we're on Today screen and deadline is empty
                     if (currentRoute == Screen.BottomScreen.Today.bRoute && task.deadline.isEmpty()) {
-                        val todayFormatted = Deadline.from(LocalDate.now())
+                        val todayFormatted = Deadline.from(today)
 
                         val updatedTask = task.copy(deadline = todayFormatted)
                         viewModel.addTask(updatedTask)

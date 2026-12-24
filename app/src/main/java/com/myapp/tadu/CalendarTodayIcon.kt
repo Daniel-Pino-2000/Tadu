@@ -1,7 +1,5 @@
 package com.myapp.tadu
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -9,21 +7,12 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 
 object CalendarTodayIcons {
 
-    @RequiresApi(Build.VERSION_CODES.O)
-    fun getOutlinedIcon(): ImageVector {
-        val currentDay = LocalDate.now().dayOfMonth
-        return createCalendarOutlinedIcon(currentDay)
-    }
+    fun getOutlinedIcon(day: Int): ImageVector = createCalendarOutlinedIcon(day)
 
-    @RequiresApi(Build.VERSION_CODES.O)
-    fun getFilledIcon(): ImageVector {
-        val currentDay = LocalDate.now().dayOfMonth
-        return createCalendarFilledIcon(currentDay)
-    }
+    fun getFilledIcon(day: Int): ImageVector = createCalendarFilledIcon(day)
 
     private fun createCalendarOutlinedIcon(day: Int): ImageVector {
         return ImageVector.Builder(

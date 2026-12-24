@@ -52,16 +52,20 @@ fun TaskCalendarView(
     onTaskClick: (task: Task?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var currentYearMonth by remember { mutableStateOf(YearMonth.now()) }
-    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-    val today = LocalDate.now()
+    val today by viewModel.today.collectAsStateWithLifecycle()
+
+    // The calendar follows today until the user picks another month or day.
+    var pickedYearMonth by remember { mutableStateOf<YearMonth?>(null) }
+    var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
+    val currentYearMonth = pickedYearMonth ?: YearMonth.from(today)
+    val selectedDate = pickedDate ?: today
     val tasks by viewModel.getPendingTasks.collectAsStateWithLifecycle(initialValue = listOf())
 
     // Group tasks by their ISO local date, so the key does not depend on the locale.
-    val tasksByDate = remember(tasks, currentYearMonth) {
+    val tasksByDate = remember(tasks, today.year) {
         tasks.filter { !it.isDeleted && it.deadline.isNotEmpty() } // Only include tasks with deadlines
             .mapNotNull { task ->
-                Deadline.parse(task.deadline, LocalDate.now().year)?.let { date ->
+                Deadline.parse(task.deadline, today.year)?.let { date ->
                     Deadline.from(date) to task
                 }
             }
@@ -83,8 +87,8 @@ fun TaskCalendarView(
             ) {
                 CalendarHeader(
                     currentYearMonth = currentYearMonth,
-                    onPreviousMonth = { currentYearMonth = currentYearMonth.minusMonths(1) },
-                    onNextMonth = { currentYearMonth = currentYearMonth.plusMonths(1) }
+                    onPreviousMonth = { pickedYearMonth = currentYearMonth.minusMonths(1) },
+                    onNextMonth = { pickedYearMonth = currentYearMonth.plusMonths(1) }
                 )
             }
 
@@ -102,7 +106,11 @@ fun TaskCalendarView(
                     today = today,
                     selectedDate = selectedDate,
                     tasksByDate = tasksByDate,
-                    onDateClick = { date -> selectedDate = date },
+                    onDateClick = { date ->
+                        pickedDate = date
+                        // A picked day keeps its month on screen past the end of the month.
+                        pickedYearMonth = currentYearMonth
+                    },
                     onTaskClick = onTaskClick
                 )
             }

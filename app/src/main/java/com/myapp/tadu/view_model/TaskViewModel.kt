@@ -13,19 +13,31 @@ import com.myapp.tadu.data.Task
 import com.myapp.tadu.data.TaskRepository
 import com.myapp.tadu.data.UiState
 import com.myapp.tadu.notifications.ReminderScheduler
+import com.myapp.tadu.time.CurrentDate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class TaskViewModel(
     private val taskRepository: TaskRepository = Graph.taskRepository,
     private val reminderScheduler: ReminderScheduler,
+    currentDate: CurrentDate,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
+
+    /**
+     * The current date. It stops with the last visible screen and reads the clock again when
+     * a screen returns, so the app never shows yesterday as today.
+     */
+    val today: StateFlow<LocalDate> = currentDate.dates
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), currentDate.today())
 
     var taskHasBeenChanged by mutableStateOf(false)
     var taskTitleState by mutableStateOf("")

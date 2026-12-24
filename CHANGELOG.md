@@ -79,6 +79,9 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- "Today" follows the clock while the app stays open. The task list, the date header, the
+  date colours, the calendar, and the day on the Today tab change at midnight, after a
+  time or time zone change, and when the app returns to the foreground.
 - A task is deleted or rescheduled only after a swipe across 60% of the row. The
   Material 3 migration had lowered that to 56 dp, so scrolling could delete tasks.
 - The save button in the task sheet shows its icon again, and the priority, deadline, and

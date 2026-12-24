@@ -36,10 +36,16 @@ import androidx.compose.ui.unit.sp
 import com.myapp.tadu.navigation.Screen
 import com.myapp.tadu.navigation.screenInBottom
 import com.myapp.tadu.ui.theme.LocalDynamicColors
+import java.time.LocalDate
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun BottomBar(currentScreen: Screen, currentRoute: String, onRouteSelected: (String) -> Unit) {
+fun BottomBar(
+    currentScreen: Screen,
+    currentRoute: String,
+    today: LocalDate,
+    onRouteSelected: (String) -> Unit,
+) {
     if (currentScreen is Screen.BottomScreen.Today ||
         currentScreen is Screen.BottomScreen.Inbox ||
         currentScreen is Screen.BottomScreen.Search) {
@@ -144,8 +150,11 @@ fun BottomBar(currentScreen: Screen, currentRoute: String, onRouteSelected: (Str
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
+                                    val icon = remember(item, isSelected, today) {
+                                        if (isSelected) item.selectedIcon(today) else item.unselectedIcon(today)
+                                    }
                                     Icon(
-                                        imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                                        imageVector = icon,
                                         contentDescription = item.bTitle,
                                         tint = if (isSelected) Color.White else Color.Gray,
                                         modifier = Modifier.size(20.dp)
