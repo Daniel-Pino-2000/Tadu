@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The real screens on an in-memory database, with no account and no network.
@@ -40,7 +41,10 @@ class UiTestEnvironment(
 
     private val database = Room.inMemoryDatabaseBuilder(context, TaskDatabase::class.java).build()
 
-    val repository = TaskRepository(database.taskDao(), NoCloud)
+    /** How many times a task was deleted in the cloud. */
+    val cloudDeletes = AtomicInteger()
+
+    val repository = TaskRepository(database.taskDao(), NoCloud())
 
     private val clockOffset = MutableStateFlow(Duration.ZERO)
 
@@ -79,9 +83,12 @@ class UiTestEnvironment(
 
     fun close() = database.close()
 
-    private object NoCloud : TaskCloudService {
+    private inner class NoCloud : TaskCloudService {
         override suspend fun saveTask(task: Task) = Result.Success(Unit)
-        override suspend fun deleteTask(task: Task) = Result.Success(Unit)
+        override suspend fun deleteTask(task: Task): Result<Unit> {
+            cloudDeletes.incrementAndGet()
+            return Result.Success(Unit)
+        }
         override suspend fun getAllTasks() = Result.Success(CloudSnapshot(emptyList(), isComplete = false))
     }
 
