@@ -2,7 +2,6 @@ package com.myapp.tadu.ui
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.os.ParcelFileDescriptor
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -67,12 +66,6 @@ class TaskHistoryViewTest {
         compose.settle()
     }
 
-    /** Sends real input, because a tap outside a dialog never reaches its Compose tree. */
-    private fun shell(command: String) {
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-            .use { it.readBytes() }
-    }
-
     /** How much of its brightness the pixel kept between the two screenshots. */
     private fun keptBrightness(before: Bitmap, after: Bitmap, x: Int, y: Int): Float {
         fun brightness(bitmap: Bitmap) = bitmap.getPixel(x, y).let { Color.red(it) + Color.green(it) + Color.blue(it) }
@@ -102,7 +95,7 @@ class TaskHistoryViewTest {
         openDeleteDialog()
 
         val screen = compose.activity.resources.displayMetrics
-        shell("input tap ${screen.widthPixels / 2} ${screen.heightPixels / 5}")
+        compose.tapScreen(screen.widthPixels / 2, screen.heightPixels / 5)
 
         compose.waitUntilGone(string(R.string.delete_task_title))
         assertEquals("Buy milk", env.allTasks().single().title)
@@ -113,7 +106,7 @@ class TaskHistoryViewTest {
         openTaskSheet()
         openDeleteDialog()
 
-        shell("input keyevent KEYCODE_BACK")
+        pressBack()
 
         compose.waitUntilGone(string(R.string.delete_task_title))
         assertEquals("Buy milk", env.allTasks().single().title)
@@ -128,7 +121,7 @@ class TaskHistoryViewTest {
         val y = (position.y + row.size.height / 2).toInt()
         openDeleteHistoryDialog()
 
-        shell("input tap $x $y")
+        compose.tapScreen(x, y)
 
         compose.waitUntilGone(string(R.string.history_delete_message))
         compose.settle()
@@ -142,7 +135,7 @@ class TaskHistoryViewTest {
         showHistory()
         openDeleteHistoryDialog()
 
-        shell("input keyevent KEYCODE_BACK")
+        pressBack()
 
         compose.waitUntilGone(string(R.string.history_delete_message))
         compose.onNodeWithText("Buy milk").assertExists()

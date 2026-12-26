@@ -1,5 +1,6 @@
 package com.myapp.tadu.ui
 
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.test.StandardTestDispatcher
 
 /**
@@ -87,3 +89,26 @@ fun ComposeTestRule.waitForText(text: String) =
 
 fun ComposeTestRule.waitUntilGone(text: String) =
     waitFor("end of text \"$text\"") { onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+
+/**
+ * Taps the screen with real input, because a tap outside a dialog never reaches its Compose tree.
+ *
+ * The empty activity that ends the test before can cover the screen for some seconds on a slow
+ * device. It belongs to the test package, so Android 12 and later drop a tap that passes through
+ * it. Wait for its window to go first.
+ */
+fun ComposeTestRule.tapScreen(x: Int, y: Int) {
+    val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
+    waitFor("end of the last test's window") { testPackage !in shell("dumpsys window windows") }
+    shell("input tap $x $y")
+}
+
+/** Sends a real Back key, which goes to the window that has the focus. */
+fun pressBack() {
+    shell("input keyevent KEYCODE_BACK")
+}
+
+private fun shell(command: String): String {
+    val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+    return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes().decodeToString() }
+}

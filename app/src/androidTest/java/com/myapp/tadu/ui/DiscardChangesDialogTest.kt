@@ -1,12 +1,10 @@
 package com.myapp.tadu.ui
 
-import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.myapp.tadu.HomeView
 import com.myapp.tadu.R
 import com.myapp.tadu.data.Deadline
@@ -46,12 +44,6 @@ class DiscardChangesDialogTest {
 
     private fun string(id: Int) = compose.activity.getString(id)
 
-    /** Sends real input, because a tap outside a dialog never reaches its Compose tree. */
-    private fun shell(command: String) {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
-    }
-
     /** Opens the task, changes its fields, and presses Back to bring up the dialog. */
     private fun openDiscardDialog() {
         env.insert(original)
@@ -71,14 +63,14 @@ class DiscardChangesDialogTest {
             env.taskViewModel.onTaskLabelsChanged("Shopping")
         }
         compose.settle()
-        shell("input keyevent KEYCODE_BACK")
+        pressBack()
         compose.waitForText(string(R.string.discard_changes_title))
         compose.settle()
     }
 
     private fun tapOutsideTheCard(heightFraction: Float) {
         val screen = compose.activity.resources.displayMetrics
-        shell("input tap ${screen.widthPixels / 2} ${(screen.heightPixels * heightFraction).toInt()}")
+        compose.tapScreen(screen.widthPixels / 2, (screen.heightPixels * heightFraction).toInt())
     }
 
     /** Saving from the sheet shows that it stayed open and still held every change. */
@@ -121,7 +113,7 @@ class DiscardChangesDialogTest {
     fun backKeepsTheSheetAndItsChanges() {
         openDiscardDialog()
 
-        shell("input keyevent KEYCODE_BACK")
+        pressBack()
 
         assertSheetKeptTheChanges()
     }
