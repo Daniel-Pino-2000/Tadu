@@ -30,10 +30,7 @@ class TaskHistoryViewTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     @After
-    fun tearDown() {
-        env.close()
-        compose.closeScreen()
-    }
+    fun tearDown() = compose.closeScreen()
 
     private fun string(id: Int) = compose.activity.getString(id)
 

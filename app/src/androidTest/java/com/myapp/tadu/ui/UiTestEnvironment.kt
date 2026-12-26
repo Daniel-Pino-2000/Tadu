@@ -37,9 +37,17 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class UiTestEnvironment(
     onSignOut: () -> Unit = {},
+    private val onCloudSave: suspend () -> Unit = {},
 ) {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    /**
+     * Never closed: it lives in memory and goes away with the test process.
+     *
+     * Closing the screen does not stop all work on it. A write from a ViewModel, its cloud mirror,
+     * or a query that the screen started can still run on a background thread, and on a closed
+     * database that throws and crashes the whole test run.
+     */
     private val database = Room.inMemoryDatabaseBuilder(context, TaskDatabase::class.java).build()
 
     /** How many times a task was deleted in the cloud. */
@@ -92,10 +100,11 @@ class UiTestEnvironment(
         runBlocking { withTimeout(UI_WAIT_MILLIS) { repository.getTasks().first(condition) } }
     }
 
-    fun close() = database.close()
-
     private inner class NoCloud : TaskCloudService {
-        override suspend fun saveTask(task: Task) = Result.Success(Unit)
+        override suspend fun saveTask(task: Task): Result<Unit> {
+            onCloudSave()
+            return Result.Success(Unit)
+        }
         override suspend fun deleteTask(task: Task): Result<Unit> {
             cloudDeletes.incrementAndGet()
             return Result.Success(Unit)
