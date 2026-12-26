@@ -1,15 +1,10 @@
 package com.myapp.tadu.ui
 
-import android.os.ParcelFileDescriptor
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.myapp.tadu.HomeView
 import com.myapp.tadu.R
 import com.myapp.tadu.data.Deadline
@@ -28,7 +23,7 @@ import java.time.LocalDate
 class DiscardChangesDialogTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createUiTestRule()
 
     private val env = UiTestEnvironment()
 
@@ -42,27 +37,12 @@ class DiscardChangesDialogTest {
     )
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        env.close()
+        compose.closeScreen()
+    }
 
     private fun string(id: Int) = compose.activity.getString(id)
-
-    private fun waitForText(text: String) =
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-
-    private fun waitUntilGone(text: String) =
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
-
-    /** Waits for window animations, which Compose does not track. */
-    private fun settle() {
-        compose.waitForIdle()
-        Thread.sleep(1_000)
-    }
-
-    /** Sends real input, because a tap outside a dialog never reaches its Compose tree. */
-    private fun shell(command: String) {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
-    }
 
     /** Opens the task, changes its fields, and presses Back to bring up the dialog. */
     private fun openDiscardDialog() {
@@ -72,33 +52,33 @@ class DiscardChangesDialogTest {
                 HomeView(rememberNavController(), env.taskViewModel, env.settingsViewModel)
             }
         }
-        waitForText("Buy milk")
+        compose.waitForText("Buy milk")
         compose.onNodeWithText("Buy milk").performClick()
-        compose.waitUntil(5_000) { env.taskViewModel.taskTitleState == "Buy milk" }
-        settle()
+        compose.waitFor("filled task sheet") { env.taskViewModel.taskTitleState == "Buy milk" }
+        compose.settle()
         compose.runOnUiThread {
             env.taskViewModel.onTaskTitleChanged("Buy oat milk")
             env.taskViewModel.onTaskPriorityChanged("1")
             env.taskViewModel.onTaskDeadlineChanged(Deadline.from(LocalDate.now().plusDays(1)))
             env.taskViewModel.onTaskLabelsChanged("Shopping")
         }
-        settle()
-        shell("input keyevent KEYCODE_BACK")
-        waitForText(string(R.string.discard_changes_title))
-        settle()
+        compose.settle()
+        pressBack()
+        compose.waitForText(string(R.string.discard_changes_title))
+        compose.settle()
     }
 
     private fun tapOutsideTheCard(heightFraction: Float) {
         val screen = compose.activity.resources.displayMetrics
-        shell("input tap ${screen.widthPixels / 2} ${(screen.heightPixels * heightFraction).toInt()}")
+        compose.tapScreen(screen.widthPixels / 2, (screen.heightPixels * heightFraction).toInt())
     }
 
     /** Saving from the sheet shows that it stayed open and still held every change. */
     private fun assertSheetKeptTheChanges() {
-        waitUntilGone(string(R.string.discard_changes_title))
-        settle()
+        compose.waitUntilGone(string(R.string.discard_changes_title))
+        compose.settle()
         compose.onNodeWithContentDescription(string(R.string.action_submit_task)).performClick()
-        compose.waitUntil(5_000) { env.allTasks().single().title == "Buy oat milk" }
+        compose.waitFor("saved title") { env.allTasks().single().title == "Buy oat milk" }
 
         val saved = env.allTasks().single()
         assertEquals("1", saved.priority)
@@ -107,8 +87,8 @@ class DiscardChangesDialogTest {
         assertEquals(reminderTime, saved.reminderTime)
 
         // The database closes after the test, so the queries that follow a save must end first.
-        compose.waitUntil(5_000) { !env.taskViewModel.uiState.value.showBottomSheet }
-        settle()
+        compose.waitFor("closed task sheet") { !env.taskViewModel.uiState.value.showBottomSheet }
+        compose.settle()
     }
 
     @Test
@@ -133,7 +113,7 @@ class DiscardChangesDialogTest {
     fun backKeepsTheSheetAndItsChanges() {
         openDiscardDialog()
 
-        shell("input keyevent KEYCODE_BACK")
+        pressBack()
 
         assertSheetKeptTheChanges()
     }
@@ -144,8 +124,8 @@ class DiscardChangesDialogTest {
 
         compose.onNodeWithText(string(R.string.action_discard)).performClick()
 
-        waitUntilGone(string(R.string.discard_changes_title))
-        compose.waitUntil(5_000) { !env.taskViewModel.uiState.value.showBottomSheet }
+        compose.waitUntilGone(string(R.string.discard_changes_title))
+        compose.waitFor("closed task sheet") { !env.taskViewModel.uiState.value.showBottomSheet }
         val stored = env.allTasks().single()
         assertEquals("Buy milk", stored.title)
         assertEquals(original.deadline, stored.deadline)

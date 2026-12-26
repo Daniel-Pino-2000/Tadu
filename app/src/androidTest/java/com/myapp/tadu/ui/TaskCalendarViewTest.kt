@@ -1,9 +1,7 @@
 package com.myapp.tadu.ui
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.myapp.tadu.R
 import com.myapp.tadu.TaskCalendarView
@@ -20,12 +18,15 @@ import java.time.LocalDate
 class TaskCalendarViewTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createUiTestRule()
 
     private val env = UiTestEnvironment()
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        env.close()
+        compose.closeScreen()
+    }
 
     @Test
     fun monthGridShowsTheTaskCountOfADay() {
@@ -42,6 +43,6 @@ class TaskCalendarViewTest {
 
         val count = compose.activity.resources.getQuantityString(R.plurals.calendar_task_count, 2, 2)
         val todayWithCount = hasText(today.dayOfMonth.toString()) and hasContentDescription(count)
-        compose.waitUntil(5_000) { compose.onAllNodes(todayWithCount).fetchSemanticsNodes().size == 1 }
+        compose.waitFor("task count on today") { compose.onAllNodes(todayWithCount).fetchSemanticsNodes().size == 1 }
     }
 }

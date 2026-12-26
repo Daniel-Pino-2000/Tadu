@@ -161,6 +161,8 @@ cross-device data instead.
   using fakes for `TaskDao`, `TaskCloudService`, and `ReminderScheduler`.
 - **Instrumentation tests** (`app/src/androidTest`) target Compose UI and device-only
   behaviour such as alarms and notifications.
+  UI tests use `createUiTestRule()` and the waits in `UiWaits.kt`, which run effects on
+  the main thread and allow for a slow device.
 - CI runs lint, JVM unit tests, and `assembleDebug`. Instrumentation tests require a
   device or emulator and are run locally.
 

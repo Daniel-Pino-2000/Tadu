@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
@@ -80,6 +81,16 @@ class UiTestEnvironment(
     }
 
     fun allTasks(): List<Task> = runBlocking { repository.getTasks().first() }
+
+    /**
+     * Waits until the stored tasks match [condition], without moving the Compose clock.
+     *
+     * A snackbar lives on that clock, so a wait that moves it can outlast the Undo action while
+     * the database is still slow.
+     */
+    fun waitForTasks(condition: (List<Task>) -> Boolean) {
+        runBlocking { withTimeout(UI_WAIT_MILLIS) { repository.getTasks().first(condition) } }
+    }
 
     fun close() = database.close()
 

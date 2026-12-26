@@ -2,11 +2,7 @@ package com.myapp.tadu.ui
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.os.ParcelFileDescriptor
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,22 +23,19 @@ import org.junit.runner.RunWith
 class TaskHistoryViewTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createUiTestRule()
 
     private val env = UiTestEnvironment()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        env.close()
+        compose.closeScreen()
+    }
 
     private fun string(id: Int) = compose.activity.getString(id)
-
-    private fun waitForText(text: String) =
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-
-    private fun waitUntilGone(text: String) =
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
 
     private fun showHistory() {
         env.insert(Task(title = "Buy milk", isCompleted = true, completionDate = System.currentTimeMillis()))
@@ -51,38 +44,26 @@ class TaskHistoryViewTest {
                 TaskHistoryView(env.taskViewModel, env.settingsViewModel, rememberNavController())
             }
         }
-        waitForText("Buy milk")
+        compose.waitForText("Buy milk")
     }
 
     private fun openTaskSheet() {
         showHistory()
         compose.onNodeWithText("Buy milk").performClick()
-        waitForText(string(R.string.action_delete))
-        settle()
+        compose.waitForText(string(R.string.action_delete))
+        compose.settle()
     }
 
     private fun openDeleteDialog() {
         compose.onNodeWithText(string(R.string.action_delete)).performClick()
-        waitForText(string(R.string.delete_task_title))
-        settle()
+        compose.waitForText(string(R.string.delete_task_title))
+        compose.settle()
     }
 
     private fun openDeleteHistoryDialog() {
         compose.onNodeWithContentDescription(string(R.string.action_delete_history)).performClick()
-        waitForText(string(R.string.history_delete_message))
-        settle()
-    }
-
-    /** Waits for window animations, which Compose does not track. */
-    private fun settle() {
-        compose.waitForIdle()
-        Thread.sleep(1_000)
-    }
-
-    /** Sends real input, because a tap outside a dialog never reaches its Compose tree. */
-    private fun shell(command: String) {
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-            .use { it.readBytes() }
+        compose.waitForText(string(R.string.history_delete_message))
+        compose.settle()
     }
 
     /** How much of its brightness the pixel kept between the two screenshots. */
@@ -114,9 +95,9 @@ class TaskHistoryViewTest {
         openDeleteDialog()
 
         val screen = compose.activity.resources.displayMetrics
-        shell("input tap ${screen.widthPixels / 2} ${screen.heightPixels / 5}")
+        compose.tapScreen(screen.widthPixels / 2, screen.heightPixels / 5)
 
-        waitUntilGone(string(R.string.delete_task_title))
+        compose.waitUntilGone(string(R.string.delete_task_title))
         assertEquals("Buy milk", env.allTasks().single().title)
     }
 
@@ -125,9 +106,9 @@ class TaskHistoryViewTest {
         openTaskSheet()
         openDeleteDialog()
 
-        shell("input keyevent KEYCODE_BACK")
+        pressBack()
 
-        waitUntilGone(string(R.string.delete_task_title))
+        compose.waitUntilGone(string(R.string.delete_task_title))
         assertEquals("Buy milk", env.allTasks().single().title)
     }
 
@@ -140,10 +121,10 @@ class TaskHistoryViewTest {
         val y = (position.y + row.size.height / 2).toInt()
         openDeleteHistoryDialog()
 
-        shell("input tap $x $y")
+        compose.tapScreen(x, y)
 
-        waitUntilGone(string(R.string.history_delete_message))
-        settle()
+        compose.waitUntilGone(string(R.string.history_delete_message))
+        compose.settle()
         // The task sheet, which the row opens, stayed closed.
         compose.onNodeWithText(string(R.string.action_delete)).assertDoesNotExist()
         assertEquals("Buy milk", env.allTasks().single().title)
@@ -154,9 +135,9 @@ class TaskHistoryViewTest {
         showHistory()
         openDeleteHistoryDialog()
 
-        shell("input keyevent KEYCODE_BACK")
+        pressBack()
 
-        waitUntilGone(string(R.string.history_delete_message))
+        compose.waitUntilGone(string(R.string.history_delete_message))
         compose.onNodeWithText("Buy milk").assertExists()
         assertEquals("Buy milk", env.allTasks().single().title)
     }
@@ -168,7 +149,7 @@ class TaskHistoryViewTest {
 
         compose.onNodeWithText(string(R.string.action_cancel)).performClick()
 
-        waitUntilGone(string(R.string.history_delete_message))
+        compose.waitUntilGone(string(R.string.history_delete_message))
         assertEquals("Buy milk", env.allTasks().single().title)
     }
 
@@ -185,10 +166,10 @@ class TaskHistoryViewTest {
             click()
         }
 
-        waitUntilGone(string(R.string.history_delete_message))
-        compose.waitUntil(5_000) { env.allTasks().isEmpty() }
-        compose.waitUntil(5_000) { env.cloudDeletes.get() >= 1 }
-        settle()
+        compose.waitUntilGone(string(R.string.history_delete_message))
+        compose.waitFor("empty history") { env.allTasks().isEmpty() }
+        compose.waitFor("cloud delete") { env.cloudDeletes.get() >= 1 }
+        compose.settle()
         assertEquals(1, env.cloudDeletes.get())
     }
 }
