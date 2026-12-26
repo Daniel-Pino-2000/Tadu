@@ -110,6 +110,19 @@ class ReminderSchedulerInstrumentedTest {
         assertEquals("Disabling notifications left an alarm behind", 0, alarmCount())
     }
 
+    @Test
+    fun triggerTimeIsReadFromTheAlarmHeaderOfOldAndNewAndroidVersions() {
+        // Header lines copied from `dumpsys alarm` on API 28 and API 32 emulators.
+        assertEquals(
+            1798321026561L,
+            triggerTimeOf("Alarm{2004fd9 type 0 when 1798321026561 com.myapp.tadu}"),
+        )
+        assertEquals(
+            1798321734388L,
+            triggerTimeOf("Alarm{1bfb5f8 type 0 origWhen 1798321734388 whenElapsed 675602 com.myapp.tadu}"),
+        )
+    }
+
     private fun grantNotificationPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -140,13 +153,17 @@ class ReminderSchedulerInstrumentedTest {
     private fun alarmCount(): Int = ALARM_HEADER.findAll(shell("dumpsys alarm")).count()
 
     /**
-     * Trigger time of the app's alarm, from the `origWhen <millis>` token on the alarm
-     * header line. Returns null when the alarm is missing or the format changes.
+     * Trigger time of the app's alarm, from its alarm header line. Returns null when the
+     * alarm is missing or the format changes.
      */
     private fun registeredTriggerTime(): Long? {
         val header = ALARM_HEADER.find(shell("dumpsys alarm"))?.value ?: return null
-        return ORIG_WHEN.find(header)?.groupValues?.get(1)?.toLongOrNull()
+        return triggerTimeOf(header)
     }
+
+    /** Older versions, such as Android 9, print `when <millis>`; newer ones `origWhen <millis>`. */
+    private fun triggerTimeOf(header: String): Long? =
+        TRIGGER_TIME.find(header)?.groupValues?.get(1)?.toLongOrNull()
 
     private fun shell(command: String): String {
         val pfd: ParcelFileDescriptor = InstrumentationRegistry.getInstrumentation()
@@ -165,6 +182,6 @@ class ReminderSchedulerInstrumentedTest {
     private companion object {
         const val TASK_ID = 90001L
         val ALARM_HEADER = Regex("""Alarm\{[^}]*com\.myapp\.tadu\}""")
-        val ORIG_WHEN = Regex("origWhen (\\d+)")
+        val TRIGGER_TIME = Regex("""\b(?:origWhen|when) (\d+)""")
     }
 }
