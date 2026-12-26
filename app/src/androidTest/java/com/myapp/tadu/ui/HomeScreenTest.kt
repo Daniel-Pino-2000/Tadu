@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -41,12 +40,15 @@ import java.util.Locale
 class HomeScreenTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createUiTestRule()
 
     private val env = UiTestEnvironment()
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        env.close()
+        compose.closeScreen()
+    }
 
     private fun showHome() {
         compose.setContent {
@@ -75,17 +77,14 @@ class HomeScreenTest {
         compose.waitForIdle()
     }
 
-    private fun waitForText(text: String) =
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-
     @Test
     fun shortSwipeLeftKeepsTheTask() {
         env.insert(todayTask("Buy milk"))
         showHome()
-        waitForText("Buy milk")
+        compose.waitForText("Buy milk")
 
         dragRow("Buy milk", -0.3f)
-        Thread.sleep(500)
+        compose.settle()
 
         assertFalse("A short swipe deleted the task", env.allTasks().single().isDeleted)
     }
@@ -94,9 +93,10 @@ class HomeScreenTest {
     fun shortSwipeRightDoesNotOpenThePicker() {
         env.insert(todayTask("Buy milk"))
         showHome()
-        waitForText("Buy milk")
+        compose.waitForText("Buy milk")
 
         dragRow("Buy milk", 0.3f)
+        compose.settle()
 
         assertFalse("A short swipe opened the date picker", env.taskViewModel.uiState.value.showDatePicker)
     }
@@ -105,18 +105,17 @@ class HomeScreenTest {
     fun fullSwipeLeftDeletesAndUndoBringsTheRowBack() {
         env.insert(todayTask("Buy milk"))
         showHome()
-        waitForText("Buy milk")
+        compose.waitForText("Buy milk")
 
         dragRow("Buy milk", -0.85f)
-        compose.waitUntil(5_000) { env.allTasks().single().isDeleted }
-
         val undo = compose.activity.getString(R.string.action_undo)
-        waitForText(undo)
+        compose.waitForText(undo)
+        env.waitForTasks { it.single().isDeleted }
         compose.onAllNodesWithText(undo).assertCountEquals(1)
         compose.onNodeWithText(undo).performClick()
 
-        compose.waitUntil(5_000) { !env.allTasks().single().isDeleted }
-        waitForText("Buy milk")
+        compose.waitFor("restored task") { !env.allTasks().single().isDeleted }
+        compose.waitForText("Buy milk")
         compose.waitForIdle()
         compose.onNodeWithText("Buy milk").assertIsDisplayed()
     }
@@ -126,11 +125,11 @@ class HomeScreenTest {
         showHome()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.action_add_task)).performClick()
         val hint = compose.activity.getString(R.string.task_title_hint)
-        waitForText(hint)
+        compose.waitForText(hint)
         compose.onNodeWithText(hint).performTextInput("Call the bank")
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.action_submit_task)).performClick()
 
-        waitForText("Call the bank")
+        compose.waitForText("Call the bank")
         assertEquals(Deadline.from(LocalDate.now()), env.allTasks().single().deadline)
     }
 
@@ -140,16 +139,16 @@ class HomeScreenTest {
         val tomorrow = today.plusDays(1)
         env.insert(todayTask("Buy milk"), Task(title = "Call the bank", deadline = Deadline.from(tomorrow)))
         showHome()
-        waitForText("Buy milk")
-        waitForText(dateHeader(today))
+        compose.waitForText("Buy milk")
+        compose.waitForText(dateHeader(today))
         compose.onAllNodesWithText("Call the bank").assertCountEquals(0)
 
         env.moveClockBy(Duration.ofDays(1))
 
-        waitForText("Call the bank")
-        waitForText(dateHeader(tomorrow))
-        waitForText(groupHeader(compose.activity.getString(R.string.overdue)))
-        waitForText(compose.activity.getString(R.string.task_date_yesterday))
+        compose.waitForText("Call the bank")
+        compose.waitForText(dateHeader(tomorrow))
+        compose.waitForText(groupHeader(compose.activity.getString(R.string.overdue)))
+        compose.waitForText(compose.activity.getString(R.string.task_date_yesterday))
         compose.onAllNodesWithText(dateHeader(today)).assertCountEquals(0)
     }
 
@@ -158,12 +157,12 @@ class HomeScreenTest {
         val reminderTime = System.currentTimeMillis() + Duration.ofMinutes(5).toMillis()
         env.insert(todayTask("Buy milk").copy(reminderTime = reminderTime))
         showHome()
-        waitForText("Buy milk")
+        compose.waitForText("Buy milk")
         val upcoming = bellImage()
 
         env.moveClockBy(Duration.ofMinutes(6))
 
-        compose.waitUntil(5_000) { !bellImage().sameAs(upcoming) }
+        compose.waitFor("change of the reminder bell") { !bellImage().sameAs(upcoming) }
     }
 
     /** The bell as drawn, because only its colour says whether the reminder time has passed. */
@@ -177,7 +176,7 @@ class HomeScreenTest {
         showHome()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.action_add_task)).performClick()
         val submit = compose.activity.getString(R.string.action_submit_task)
-        compose.waitUntil(5_000) {
+        compose.waitFor("save button") {
             compose.onAllNodesWithContentDescription(submit, useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
@@ -188,16 +187,13 @@ class HomeScreenTest {
     fun recreationKeepsUnsavedText() {
         env.insert(todayTask("Buy milk"))
         showHome()
-        waitForText("Buy milk")
+        compose.waitForText("Buy milk")
         compose.onNodeWithText("Buy milk").performClick()
-        compose.waitUntil(5_000) { env.taskViewModel.taskTitleState == "Buy milk" }
+        compose.waitFor("filled task sheet") { env.taskViewModel.taskTitleState == "Buy milk" }
         env.taskViewModel.onTaskTitleChanged("Buy oat milk")
         compose.activityRule.scenario.recreate()
         showHomeAfterRecreate()
-        repeat(10) {
-            compose.waitForIdle()
-            Thread.sleep(100)
-        }
+        compose.settle()
         assertEquals("Buy oat milk", env.taskViewModel.taskTitleState)
         assertTrue(env.taskViewModel.taskHasBeenChanged)
     }

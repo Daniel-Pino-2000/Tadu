@@ -1,7 +1,5 @@
 package com.myapp.tadu.ui
 
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,12 +22,15 @@ import java.time.LocalDate
 class RemindersScreenTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createUiTestRule()
 
     private val env = UiTestEnvironment()
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        env.close()
+        compose.closeScreen()
+    }
 
     private fun insertReminder(inTime: Duration) {
         env.insert(
@@ -45,8 +46,6 @@ class RemindersScreenTest {
 
     private fun isShown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-    private fun waitForText(text: String) = compose.waitUntil(5_000) { isShown(text) }
-
     @Test
     fun aReminderCountsDownAndExpiresWhileTheScreenStaysOpen() {
         // The extra 50 seconds keep a slow test run inside the same minute.
@@ -54,16 +53,16 @@ class RemindersScreenTest {
         compose.setContent {
             MyToDoAppTheme { TaskRemindersScreen(env.taskViewModel, rememberNavController()) }
         }
-        waitForText(string(R.string.reminder_minutes_left, 5))
-        waitForText(string(R.string.reminder_active_count, 1))
+        compose.waitForText(string(R.string.reminder_minutes_left, 5))
+        compose.waitForText(string(R.string.reminder_active_count, 1))
 
         env.moveClockBy(Duration.ofMinutes(2))
-        waitForText(string(R.string.reminder_minutes_left, 3))
+        compose.waitForText(string(R.string.reminder_minutes_left, 3))
 
         env.moveClockBy(Duration.ofMinutes(6))
-        waitForText(string(R.string.reminder_expired))
-        waitForText(string(R.string.reminder_expired_count, 1))
-        compose.waitUntil(5_000) { !isShown(string(R.string.reminder_active_count, 1)) }
+        compose.waitForText(string(R.string.reminder_expired))
+        compose.waitForText(string(R.string.reminder_expired_count, 1))
+        compose.waitUntilGone(string(R.string.reminder_active_count, 1))
     }
 
     @Test
@@ -72,15 +71,15 @@ class RemindersScreenTest {
         compose.setContent {
             MyToDoAppTheme { HomeView(rememberNavController(), env.taskViewModel, env.settingsViewModel) }
         }
-        waitForText("Buy milk")
+        compose.waitForText("Buy milk")
         compose.onNodeWithText("Buy milk").performClick()
         // The title and chip also depend on the permissions of the device, so check the state only.
-        compose.waitUntil(5_000) { env.taskViewModel.taskReminderTime != null }
-        compose.waitForIdle()
+        compose.waitFor("loaded reminder") { env.taskViewModel.taskReminderTime != null }
+        compose.settle()
         check(!isShown(string(R.string.reminder_state_expired)))
 
         env.moveClockBy(Duration.ofMinutes(6))
 
-        waitForText(string(R.string.reminder_state_expired))
+        compose.waitForText(string(R.string.reminder_state_expired))
     }
 }
