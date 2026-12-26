@@ -23,10 +23,7 @@ class TaskCalendarViewTest {
     private val env = UiTestEnvironment()
 
     @After
-    fun tearDown() {
-        env.close()
-        compose.closeScreen()
-    }
+    fun tearDown() = compose.closeScreen()
 
     @Test
     fun monthGridShowsTheTaskCountOfADay() {

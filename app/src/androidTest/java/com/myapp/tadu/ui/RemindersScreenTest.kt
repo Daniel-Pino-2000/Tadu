@@ -27,10 +27,7 @@ class RemindersScreenTest {
     private val env = UiTestEnvironment()
 
     @After
-    fun tearDown() {
-        env.close()
-        compose.closeScreen()
-    }
+    fun tearDown() = compose.closeScreen()
 
     private fun insertReminder(inTime: Duration) {
         env.insert(

@@ -37,10 +37,7 @@ class DiscardChangesDialogTest {
     )
 
     @After
-    fun tearDown() {
-        env.close()
-        compose.closeScreen()
-    }
+    fun tearDown() = compose.closeScreen()
 
     private fun string(id: Int) = compose.activity.getString(id)
 
@@ -85,10 +82,6 @@ class DiscardChangesDialogTest {
         assertEquals(Deadline.from(LocalDate.now().plusDays(1)), saved.deadline)
         assertEquals("Shopping", saved.label)
         assertEquals(reminderTime, saved.reminderTime)
-
-        // The database closes after the test, so the queries that follow a save must end first.
-        compose.waitFor("closed task sheet") { !env.taskViewModel.uiState.value.showBottomSheet }
-        compose.settle()
     }
 
     @Test

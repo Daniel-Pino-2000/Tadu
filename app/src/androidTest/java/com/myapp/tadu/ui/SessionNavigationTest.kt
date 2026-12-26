@@ -33,10 +33,7 @@ class SessionNavigationTest {
     private lateinit var navController: NavHostController
 
     @After
-    fun tearDown() {
-        env.close()
-        compose.closeScreen()
-    }
+    fun tearDown() = compose.closeScreen()
 
     private fun route() = navController.currentBackStackEntry?.destination?.route
 

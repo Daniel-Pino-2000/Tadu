@@ -45,10 +45,7 @@ class HomeScreenTest {
     private val env = UiTestEnvironment()
 
     @After
-    fun tearDown() {
-        env.close()
-        compose.closeScreen()
-    }
+    fun tearDown() = compose.closeScreen()
 
     private fun showHome() {
         compose.setContent {

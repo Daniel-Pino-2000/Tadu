@@ -163,6 +163,7 @@ cross-device data instead.
   behaviour such as alarms and notifications.
   UI tests use `createUiTestRule()` and the waits in `UiWaits.kt`, which run effects on
   the main thread and allow for a slow device.
+  Their in-memory database is never closed, because a write can outlive the screen.
 - CI runs lint, JVM unit tests, and `assembleDebug`. Instrumentation tests require a
   device or emulator and are run locally.
 
