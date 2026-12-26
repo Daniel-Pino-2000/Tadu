@@ -79,6 +79,8 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A tap anywhere outside the "Discard changes?" card closes the dialog and keeps the task
+  sheet with everything that was typed.
 - The "Delete history" confirmation is a real dialog: Back and a tap outside close it without
   deleting anything, taps no longer reach the screen behind it, and a double tap on Delete
   deletes only once.

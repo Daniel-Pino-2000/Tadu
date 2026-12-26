@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.*
 import androidx.compose.material3.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -513,30 +512,26 @@ fun AddTaskView(
 
         // Confirmation dialog for unsaved changes (only in normal mode)
         if (openConfirmDialog.value && !isHistoryMode) {
+            // No full size wrapper: the dialog window would cover the screen and swallow
+            // taps outside the card.
             Dialog(onDismissRequest = { openConfirmDialog.value = false }) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ConfirmationDialogCard(
-                        title = stringResource(R.string.discard_changes_title),
-                        message = stringResource(R.string.discard_changes_message),
-                        confirmText = stringResource(R.string.action_discard),
-                        confirmColor = LocalDynamicColors.current.accentText,
-                        onConfirm = {
-                            // Animate the sheet away, then notify the parent
-                            openConfirmDialog.value = false
-                            allowDismiss.value = true
-                            animateDismiss { onDismiss() }
-                        },
-                        onCancel = {
-                            // Keep the sheet open
-                            openConfirmDialog.value = false
-                            allowDismiss.value = false
-                        },
-                    )
-                }
+                ConfirmationDialogCard(
+                    title = stringResource(R.string.discard_changes_title),
+                    message = stringResource(R.string.discard_changes_message),
+                    confirmText = stringResource(R.string.action_discard),
+                    confirmColor = LocalDynamicColors.current.accentText,
+                    onConfirm = {
+                        // Animate the sheet away, then notify the parent
+                        openConfirmDialog.value = false
+                        allowDismiss.value = true
+                        animateDismiss { onDismiss() }
+                    },
+                    onCancel = {
+                        // Keep the sheet open
+                        openConfirmDialog.value = false
+                        allowDismiss.value = false
+                    },
+                )
             }
         }
 
