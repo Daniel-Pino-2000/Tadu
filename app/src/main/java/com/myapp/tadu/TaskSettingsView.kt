@@ -56,6 +56,10 @@ import androidx.navigation.NavHostController
 import com.myapp.tadu.data.DeleteAccountError
 import com.myapp.tadu.ui.theme.LocalDynamicColors
 import com.myapp.tadu.ui.theme.contentColorOn
+import com.myapp.tadu.ui.theme.cardDialogContainer
+import com.myapp.tadu.ui.theme.dialogContainer
+import com.myapp.tadu.ui.theme.disabledButtonContainer
+import com.myapp.tadu.ui.theme.disabledButtonContent
 import com.myapp.tadu.ui.theme.getCommonAccentColors
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
@@ -337,6 +341,7 @@ fun SettingsScreen(
         }
 
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialogContainer,
             onDismissRequest = {
                 if (!logoutLoading) {
                     showLogoutDialog = false
@@ -396,7 +401,9 @@ fun SettingsScreen(
                     onClick = { authViewModel.logout() },
                     enabled = !logoutLoading,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
+                        containerColor = MaterialTheme.colorScheme.error,
+                        disabledContainerColor = MaterialTheme.colorScheme.disabledButtonContainer,
+                        disabledContentColor = MaterialTheme.colorScheme.disabledButtonContent,
                     )
                 ) {
                     Text(
@@ -525,6 +532,7 @@ private fun DeleteAccountDialog(
     val focusManager = LocalFocusManager.current
 
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialogContainer,
         onDismissRequest = {
             if (!isLoading) {
                 onDismiss()
@@ -622,7 +630,8 @@ private fun DeleteAccountDialog(
             Button(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
-                    disabledContainerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+                    disabledContainerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.6f),
+                    disabledContentColor = MaterialTheme.colorScheme.disabledButtonContent,
                 ),
                 onClick = {
                     if (password.isNotBlank()) {
@@ -805,6 +814,7 @@ private fun NotificationPermissionDialog(
     onRetry: () -> Unit
 ) {
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialogContainer,
         onDismissRequest = onDismiss,
         icon = {
             Icon(
@@ -1010,6 +1020,7 @@ private fun SettingsSwitchItem(
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MaterialTheme.colorScheme.primary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
                 disabledCheckedThumbColor = MaterialTheme.colorScheme.outline,
                 disabledCheckedTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
             )
@@ -1024,6 +1035,7 @@ private fun ThemeSelectionDialog(
     onDismiss: () -> Unit
 ) {
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialogContainer,
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -1104,7 +1116,7 @@ private fun ColorPickerDialog(
             modifier = Modifier.padding(20.dp),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = MaterialTheme.colorScheme.cardDialogContainer
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {

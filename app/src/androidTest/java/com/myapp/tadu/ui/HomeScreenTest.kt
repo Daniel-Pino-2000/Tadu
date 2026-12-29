@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -64,14 +65,22 @@ class HomeScreenTest {
 
     /** Drags the row slowly, so only the distance decides and not a fling. */
     private fun dragRow(title: String, fractionOfWidth: Float) {
-        val width = compose.activity.resources.displayMetrics.widthPixels
-        compose.onNodeWithText(title).performTouchInput {
+        touchRow(title) {
             down(center)
-            repeat(40) { moveBy(Offset(width * fractionOfWidth / 40, 0f), delayMillis = 25) }
+            moveRowBy(fractionOfWidth)
             repeat(10) { moveBy(Offset.Zero, delayMillis = 50) }
             up()
         }
+    }
+
+    private fun touchRow(title: String, gesture: TouchInjectionScope.() -> Unit) {
+        compose.onNodeWithText(title).performTouchInput(gesture)
         compose.waitForIdle()
+    }
+
+    private fun TouchInjectionScope.moveRowBy(fractionOfWidth: Float, steps: Int = 40) {
+        val width = compose.activity.resources.displayMetrics.widthPixels
+        repeat(steps) { moveBy(Offset(width * fractionOfWidth / steps, 0f), delayMillis = 25) }
     }
 
     @Test
@@ -96,6 +105,81 @@ class HomeScreenTest {
         compose.settle()
 
         assertFalse("A short swipe opened the date picker", env.taskViewModel.uiState.value.showDatePicker)
+    }
+
+    @Test
+    fun swipeLeftAndBackKeepsTheTask() {
+        env.insert(todayTask("Buy milk"))
+        showHome()
+        compose.waitForText("Buy milk")
+
+        touchRow("Buy milk") {
+            down(center)
+            moveRowBy(-0.8f)
+        }
+        compose.settle()
+        assertFalse("The task was deleted before the finger was up", env.allTasks().single().isDeleted)
+        touchRow("Buy milk") {
+            moveRowBy(0.7f)
+            up()
+        }
+        compose.settle()
+
+        assertFalse("A swipe that went back deleted the task", env.allTasks().single().isDeleted)
+    }
+
+    @Test
+    fun swipeLeftThatDriftsBackBeforeHalfwayKeepsTheTask() {
+        env.insert(todayTask("Buy milk"))
+        showHome()
+        compose.waitForText("Buy milk")
+
+        touchRow("Buy milk") {
+            down(center)
+            moveRowBy(-0.47f)
+            moveRowBy(0.02f, steps = 8)
+            up()
+        }
+        compose.settle()
+
+        assertFalse("A swipe that drifted back deleted the task", env.allTasks().single().isDeleted)
+    }
+
+    @Test
+    fun fullSwipeRightOpensThePickerAndTheRowComesBack() {
+        env.insert(todayTask("Buy milk"))
+        showHome()
+        compose.waitForText("Buy milk")
+        val left = rowLeft("Buy milk")
+
+        dragRow("Buy milk", 0.85f)
+
+        compose.waitFor("date picker") { env.taskViewModel.uiState.value.showDatePicker }
+        compose.waitFor("row back in its place") { rowLeft("Buy milk") == left }
+        assertFalse(env.allTasks().single().isDeleted)
+    }
+
+    private fun rowLeft(title: String) =
+        compose.onNodeWithText(title).fetchSemanticsNode().positionInRoot.x
+
+    @Test
+    fun swipeBackgroundShowsOnlyAfterAPartOfTheWay() {
+        env.insert(todayTask("Buy milk"))
+        showHome()
+        compose.waitForText("Buy milk")
+        val icon = compose.activity.getString(R.string.cd_delete_task)
+
+        touchRow("Buy milk") {
+            down(center)
+            moveRowBy(-0.12f)
+        }
+        compose.settle()
+        compose.onAllNodesWithContentDescription(icon).assertCountEquals(0)
+
+        touchRow("Buy milk") { moveRowBy(-0.3f) }
+        compose.settle()
+        compose.onAllNodesWithContentDescription(icon).assertCountEquals(1)
+        touchRow("Buy milk") { cancel() }
     }
 
     @Test

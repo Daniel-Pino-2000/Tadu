@@ -8,7 +8,8 @@
 | Gradle | 9.6.1 (via wrapper) |
 | Android Gradle Plugin | 9.4.1 |
 | Kotlin | 2.5.0 (KSP 2.3.15) |
-| compileSdk / targetSdk | 35 |
+| compileSdk | 37.1 (needed by the Compose BOM 2026.12.00) |
+| targetSdk | 35 |
 | minSdk | 24 |
 | Java API desugaring | core library desugaring via `desugar_jdk_libs` 2.1.5 (`java.time` on API 24/25) |
 | Android Studio | Quail 4 (2026.1.4) or newer; older versions cannot sync AGP 9.4 |

@@ -1,8 +1,10 @@
 package com.myapp.tadu.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.myapp.tadu.HomeView
@@ -41,8 +43,8 @@ class DiscardChangesDialogTest {
 
     private fun string(id: Int) = compose.activity.getString(id)
 
-    /** Opens the task, changes its fields, and presses Back to bring up the dialog. */
-    private fun openDiscardDialog() {
+    /** Opens the task and changes its fields. */
+    private fun openChangedSheet() {
         env.insert(original)
         compose.setContent {
             MyToDoAppTheme(darkTheme = false) {
@@ -60,7 +62,15 @@ class DiscardChangesDialogTest {
             env.taskViewModel.onTaskLabelsChanged("Shopping")
         }
         compose.settle()
+    }
+
+    private fun openDiscardDialog() {
+        openChangedSheet()
         pressBack()
+        waitForDiscardDialog()
+    }
+
+    private fun waitForDiscardDialog() {
         compose.waitForText(string(R.string.discard_changes_title))
         compose.settle()
     }
@@ -107,6 +117,34 @@ class DiscardChangesDialogTest {
         openDiscardDialog()
 
         pressBack()
+
+        assertSheetKeptTheChanges()
+    }
+
+    @Test
+    fun swipingTheSheetDownAsksAndKeepsTheChanges() {
+        openChangedSheet()
+        val distance = compose.activity.resources.displayMetrics.heightPixels * 0.4f
+
+        compose.onNodeWithText(string(R.string.reminder_card_label)).performTouchInput {
+            down(center)
+            repeat(40) { moveBy(Offset(0f, distance / 40), delayMillis = 25) }
+            repeat(10) { moveBy(Offset.Zero, delayMillis = 50) }
+            up()
+        }
+        waitForDiscardDialog()
+        compose.onNodeWithText(string(R.string.action_cancel)).performClick()
+
+        assertSheetKeptTheChanges()
+    }
+
+    @Test
+    fun tapOutsideTheSheetAsksAndKeepsTheChanges() {
+        openChangedSheet()
+
+        tapOutsideTheCard(0.1f)
+        waitForDiscardDialog()
+        compose.onNodeWithText(string(R.string.action_cancel)).performClick()
 
         assertSheetKeptTheChanges()
     }

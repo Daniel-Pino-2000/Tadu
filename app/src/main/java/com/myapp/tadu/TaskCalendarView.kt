@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.myapp.tadu.data.Deadline
 import com.myapp.tadu.data.Task
 import com.myapp.tadu.ui.theme.PRIORITY_CHIP_ALPHA
+import com.myapp.tadu.ui.theme.dialogContainer
 import com.myapp.tadu.view_model.TaskViewModel
 import com.myapp.tadu.ui.theme.LocalDynamicColors
 import java.time.LocalDate
@@ -559,6 +560,7 @@ private fun TaskItemWithDelete(
     // Delete confirmation dialog
     if (showDeleteDialog) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialogContainer,
             onDismissRequest = { showDeleteDialog = false },
             icon = {
                 Icon(

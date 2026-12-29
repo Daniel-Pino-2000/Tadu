@@ -36,6 +36,7 @@ import com.myapp.tadu.ui.theme.ExpiredReminderTint
 import com.myapp.tadu.ui.theme.LocalDynamicColors
 import com.myapp.tadu.ui.theme.REMINDER_CARD_ALPHA
 import com.myapp.tadu.ui.theme.REMINDER_LABEL_ALPHA
+import com.myapp.tadu.ui.theme.dialogContainer
 import com.myapp.tadu.view_model.TaskViewModel
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -144,6 +145,7 @@ fun TaskRemindersScreen(
     // Delete confirmation dialog
     showDeleteDialog?.let { task ->
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialogContainer,
             onDismissRequest = { showDeleteDialog = null },
             title = { Text(stringResource(R.string.reminder_remove_title)) },
             text = { Text(stringResource(R.string.reminder_remove_message, task.title)) },
@@ -174,6 +176,7 @@ fun TaskRemindersScreen(
         val taskToEdit = tasksWithReminders.firstOrNull { it.id.toString() == editingTaskKey }
 
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialogContainer,
             onDismissRequest = {
                 showReminderDialog = false
                 editingTaskKey = null
