@@ -1,5 +1,6 @@
 package com.myapp.tadu
 
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -51,6 +53,7 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.MaterialTheme
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.ui.theme.LocalDynamicColors
+import com.myapp.tadu.ui.theme.sheetContainer
 import com.myapp.tadu.view_model.TaskViewModel
 import kotlinx.coroutines.launch
 
@@ -84,6 +87,7 @@ fun AddTaskView(
 ) {
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
 
     // State for controlling the confirmation dialog visibility
@@ -101,8 +105,9 @@ fun AddTaskView(
     // to trigger a re-expand via LaunchedEffect after confirmValueChange blocks a hide.
     val snapSheetOpen = remember { mutableStateOf(false) }
 
-    val sheetState: SheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
+    val sheetState: SheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         confirmValueChange = { newValue ->
             if (newValue == SheetValue.Hidden && viewModel.taskHasBeenChanged && !allowDismiss.value && !isHistoryMode) {
                 snapSheetOpen.value = true  // handled by LaunchedEffect below
@@ -162,7 +167,7 @@ fun AddTaskView(
             reminderTime = existing.reminderTime
             reminderText = if (existing.reminderTime != null && existing.reminderTime!! > 0) {
                 existing.reminderTime?.toReminderDateTime()?.let { reminderDateTime ->
-                    context.getString(
+                    resources.getString(
                         R.string.reminder_set_for_short,
                         reminderDateTime.date,
                         reminderDateTime.time
@@ -191,7 +196,7 @@ fun AddTaskView(
     // the flag and making the "unsaved changes" check never trigger.
 
     ModalBottomSheet(
-        windowInsets = WindowInsets(0),
+        contentWindowInsets = { WindowInsets(0) },
         onDismissRequest = {
             // onDismissRequest fires AFTER ModalBottomSheet has already completed
             // its own hide animation (swipe-to-dismiss or tap-outside), so we call
@@ -209,8 +214,10 @@ fun AddTaskView(
             }
         },
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.sheetContainer,
         dragHandle = { /* Empty so there is no drag handle */ },
-        modifier = Modifier.padding(0.dp)
+        // The sheet window does not move for the keyboard, which would cover the title.
+        modifier = Modifier.imePadding(),
     ) {
         // ✅ SINGLE BackHandler — only inside the sheet content, not duplicated outside.
         // Also calls sheetState.show() to snap the sheet back if it started closing

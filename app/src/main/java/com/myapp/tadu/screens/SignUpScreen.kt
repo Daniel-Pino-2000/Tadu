@@ -14,7 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +25,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.firebase.FirebaseNetworkException
 import com.myapp.tadu.R
+import com.myapp.tadu.ui.theme.disabledButtonContainer
+import com.myapp.tadu.ui.theme.disabledButtonContent
 import com.myapp.tadu.view_model.AuthViewModel
 import java.io.IOException
 import java.net.UnknownHostException
@@ -46,7 +48,7 @@ fun SignUpScreen(
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     // Observe authentication result
     val result by authViewModel.authResult.collectAsStateWithLifecycle()
@@ -69,13 +71,13 @@ fun SignUpScreen(
                 is com.myapp.tadu.data.remote.Result.Error -> {
                     isLoading = false
                     errorMessage = when (res.exception) {
-                        is UnknownHostException -> context.getString(R.string.auth_error_offline)
-                        is FirebaseNetworkException -> context.getString(R.string.auth_error_offline)
-                        is IOException -> context.getString(R.string.auth_error_network)
-                        else -> context.getString(R.string.auth_error_sign_up)
+                        is UnknownHostException -> resources.getString(R.string.auth_error_offline)
+                        is FirebaseNetworkException -> resources.getString(R.string.auth_error_offline)
+                        is IOException -> resources.getString(R.string.auth_error_network)
+                        else -> resources.getString(R.string.auth_error_sign_up)
                     }
                     snackbarHostState.showSnackbar(
-                        message = errorMessage ?: context.getString(R.string.auth_sign_up_failed),
+                        message = errorMessage ?: resources.getString(R.string.auth_sign_up_failed),
                         duration = SnackbarDuration.Short
                     )
                 }
@@ -253,7 +255,11 @@ fun SignUpScreen(
                         password.isNotBlank() &&
                         firstName.isNotBlank() &&
                         lastName.isNotBlank() &&
-                        !isLoading
+                        !isLoading,
+                colors = ButtonDefaults.buttonColors(
+                    disabledContainerColor = MaterialTheme.colorScheme.disabledButtonContainer,
+                    disabledContentColor = MaterialTheme.colorScheme.disabledButtonContent,
+                ),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(

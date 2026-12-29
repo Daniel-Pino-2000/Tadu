@@ -1,6 +1,6 @@
 package com.myapp.tadu
 
-import android.content.Context
+import android.content.res.Resources
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.animateColorAsState
@@ -46,9 +46,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,13 +66,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.myapp.tadu.data.Deadline
@@ -87,6 +89,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlin.math.abs
 import kotlin.math.sin
 // Import for Lottie animations
 import com.airbnb.lottie.compose.LottieAnimation
@@ -162,11 +165,11 @@ fun BottomNavScreens(
 
     // Get colors outside of remember block for consistency
     val dynamicColors = LocalDynamicColors.current
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     // Memoize grouped tasks with better performance
-    val groupedTasks = remember(tasksToDisplay, dateInfo, currentRoute, searchQuery, selectedLabel, dynamicColors, context) {
-        groupTasks(tasksToDisplay, currentRoute, searchQuery, selectedLabel, dateInfo, dynamicColors, context)
+    val groupedTasks = remember(tasksToDisplay, dateInfo, currentRoute, searchQuery, selectedLabel, dynamicColors, resources) {
+        groupTasks(tasksToDisplay, currentRoute, searchQuery, selectedLabel, dateInfo, dynamicColors, resources)
     }
 
     // Memoize label data
@@ -285,7 +288,7 @@ private fun groupTasks(
     selectedLabel: String?,
     dateInfo: DateInfo,
     colors: DynamicColors,
-    context: Context
+    resources: Resources
 ): List<TaskGroup> {
     return when {
         currentRoute == "search" -> {
@@ -294,9 +297,9 @@ private fun groupTasks(
             }
             if (sortedTasks.isNotEmpty()) {
                 val title = when {
-                    searchQuery.isNotBlank() -> context.getString(R.string.search_results)
-                    selectedLabel != null -> context.getString(R.string.tasks_with_label, selectedLabel)
-                    else -> context.getString(R.string.tasks_title)
+                    searchQuery.isNotBlank() -> resources.getString(R.string.search_results)
+                    selectedLabel != null -> resources.getString(R.string.tasks_with_label, selectedLabel)
+                    else -> resources.getString(R.string.tasks_title)
                 }
                 listOf(TaskGroup(title, sortedTasks, colors.accentText))
             } else {
@@ -306,7 +309,7 @@ private fun groupTasks(
         currentRoute == "inbox" -> {
             if (tasksToDisplay.isNotEmpty()) {
                 val sortedTasks = tasksToDisplay.sortedBy { it.date }
-                listOf(TaskGroup(context.getString(R.string.all_tasks), sortedTasks, colors.mutedText))
+                listOf(TaskGroup(resources.getString(R.string.all_tasks), sortedTasks, colors.mutedText))
             } else {
                 emptyList()
             }
@@ -321,9 +324,9 @@ private fun groupTasks(
             }
 
             listOfNotNull(
-                if (overdueTasks.isNotEmpty()) TaskGroup(context.getString(R.string.overdue), sortByPriority(overdueTasks), colors.redYesterday) else null,
+                if (overdueTasks.isNotEmpty()) TaskGroup(resources.getString(R.string.overdue), sortByPriority(overdueTasks), colors.redYesterday) else null,
                 if (todayTasks.isNotEmpty()) TaskGroup(dateInfo.nicerDate, sortByPriority(todayTasks), colors.accentText) else null,
-                if (futureTasks.isNotEmpty()) TaskGroup(context.getString(R.string.upcoming), sortByPriority(futureTasks), colors.mutedText) else null
+                if (futureTasks.isNotEmpty()) TaskGroup(resources.getString(R.string.upcoming), sortByPriority(futureTasks), colors.mutedText) else null
             )
         }
     }
@@ -950,8 +953,14 @@ private fun TaskList(
     }
 }
 
-/** Share of the row width a swipe must cover before it deletes or reschedules a task. */
-private const val SWIPE_THRESHOLD_FRACTION = 0.6f
+/**
+ * Share of the row width a swipe must cover before it deletes or reschedules a task.
+ *
+ * Keep it at half. The threshold counts from the side the finger moves away from, and a finger that
+ * holds still goes to the nearest side. With any other value the limit depends on the last move:
+ * with 0.6, a row that is swiped away 45% and drifts back a little would still be deleted.
+ */
+private const val SWIPE_THRESHOLD_FRACTION = 0.5f
 
 // Update SwipeableTaskItem to accept modifier
 @RequiresApi(Build.VERSION_CODES.O)
@@ -968,61 +977,68 @@ private fun SwipeableTaskItem(
     focusManager: FocusManager,
     modifier: Modifier = Modifier
 ) {
-    var shouldResetDismissState by remember { mutableStateOf(false) }
-    var cardHeightPx by remember { mutableStateOf(0) }
+    var cardSize by remember { mutableStateOf(IntSize.Zero) }
 
     val hapticFeedback = LocalHapticFeedback.current
 
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { dismissValue ->
-            when (dismissValue) {
+    // Not rememberSwipeToDismissBoxState: it saves the dismissed value, so a row that Undo brings
+    // back would dismiss itself, and delete the task, again.
+    val dismissState = remember {
+        SwipeToDismissBoxState(
+            initialValue = SwipeToDismissBoxValue.Settled,
+            // Material 3 defaults to 56 dp, so a small sideways move while scrolling would
+            // delete a task. Ask for a large part of the row width instead.
+            positionalThreshold = { totalDistance -> totalDistance * SWIPE_THRESHOLD_FRACTION },
+        )
+    }
+
+    // Runs once the finger is up and the row has settled. Do not move this to
+    // confirmValueChange: that also runs in the middle of a drag, so passing halfway would
+    // delete the task even when the user swipes back.
+    val currentTask by rememberUpdatedState(task)
+    val onDismiss: (SwipeToDismissBoxValue) -> Unit = remember(task.id, dismissState) {
+        { direction ->
+            when (direction) {
                 SwipeToDismissBoxValue.StartToEnd -> {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.setTaskToUpdate(task)
+                    viewModel.setTaskToUpdate(currentTask)
                     viewModel.setShowDatePicker(true)
-                    viewModel.setId(task.id)
-                    shouldResetDismissState = true
-                    false
+                    viewModel.setId(currentTask.id)
+                    coroutineScope.launch { dismissState.reset() }
                 }
                 SwipeToDismissBoxValue.EndToStart -> {
-                    coroutineScope.launch {
-                        undoToastManager.showTaskDeletedToast(
-                            taskName = task.title,
-                            onDelete = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.deleteTask(task.id)
-                            },
-                            onRestore = {
-                                viewModel.restoreTask(task.id)
-                            }
-                        )
-                    }
-                    true
+                    undoToastManager.showTaskDeletedToast(
+                        taskName = currentTask.title,
+                        onDelete = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.deleteTask(task.id)
+                        },
+                        onRestore = {
+                            viewModel.restoreTask(task.id)
+                        }
+                    )
                 }
-                else -> false
+                SwipeToDismissBoxValue.Settled -> Unit
             }
-        },
-        // Material 3 defaults to 56 dp, so a small sideways move while scrolling would
-        // delete a task. Ask for most of the row width instead.
-        positionalThreshold = { totalDistance -> totalDistance * SWIPE_THRESHOLD_FRACTION },
-    )
-
-    LaunchedEffect(shouldResetDismissState) {
-        if (shouldResetDismissState) {
-            dismissState.reset()
-            shouldResetDismissState = false
         }
     }
 
     Box(modifier = modifier.padding(vertical = 4.dp)) {
         SwipeToDismissBox(
             state = dismissState,
+            onDismiss = onDismiss,
             backgroundContent = {
                 val direction = dismissState.dismissDirection
-                val progress = dismissState.progress
+                // The share of the row that is swiped away. dismissState.progress stays at 1 until
+                // the row passes halfway, so it cannot drive the background.
+                val progress = if (cardSize.width > 0) {
+                    (abs(dismissState.requireOffset()) / cardSize.width).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
                 val density = LocalDensity.current
 
-                val shouldShowBackground = direction != null && progress > 0.2f
+                val shouldShowBackground = progress > 0.2f
 
                 val color by animateColorAsState(
                     targetValue = if (shouldShowBackground) {
@@ -1088,8 +1104,8 @@ private fun SwipeableTaskItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(
-                                if (cardHeightPx > 0) {
-                                    Modifier.height(with(density) { cardHeightPx.toDp() } - 4.dp)
+                                if (cardSize.height > 0) {
+                                    Modifier.height(with(density) { cardSize.height.toDp() } - 4.dp)
                                 } else {
                                     Modifier.fillMaxHeight()
                                 }
@@ -1152,7 +1168,7 @@ private fun SwipeableTaskItem(
             },
             content = {
                 Box(modifier = Modifier.onSizeChanged { size ->
-                    cardHeightPx = size.height
+                    cardSize = size
                 }) {
                     TaskItem(task, viewModel, currentRoute, today, undoToastManager) {
                         keyboardController?.hide()

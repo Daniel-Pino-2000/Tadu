@@ -66,6 +66,10 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - Upgraded the build to AGP 9.4.1 and Gradle 9.6.1, which support Kotlin 2.5. Builds no
   longer print Kotlin metadata warnings. Android Studio Quail 4 (2026.1.4) or newer is
   needed to open the project.
+- Updated Jetpack Compose to one tested set of versions, the Compose BOM 2026.12.00 (Compose
+  1.13.1, Material 3 1.5.0). The app is compiled against Android 37.1; the target and the
+  minimum Android version stay the same. The task sheet now moves up as a whole when the
+  keyboard opens, so all its fields and buttons stay in reach.
 - Consolidated all dependency versions into the Gradle version catalog.
 - Migrated Room's annotation processor from kapt to KSP.
 - Enabled Gradle parallel builds, build caching, and configuration cache.
@@ -112,7 +116,7 @@ this project intends to follow [Semantic Versioning](https://semver.org/).
 - "Today" follows the clock while the app stays open. The task list, the date header, the
   date colours, the calendar, and the day on the Today tab change at midnight, after a
   time or time zone change, and when the app returns to the foreground.
-- A task is deleted or rescheduled only after a swipe across 60% of the row. The
+- A task is deleted or rescheduled only after a swipe across half of the row. The
   Material 3 migration had lowered that to 56 dp, so scrolling could delete tasks.
 - The save button in the task sheet shows its icon again, and the priority, deadline, and
   label buttons are back to their previous width.

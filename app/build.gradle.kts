@@ -19,7 +19,11 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.myapp.tadu"
-    compileSdk = 35
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.myapp.tadu"

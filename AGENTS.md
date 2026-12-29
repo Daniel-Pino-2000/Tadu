@@ -12,7 +12,7 @@ code and avoid drive-by rewrites of unrelated code.
 - UI: Jetpack Compose (Material 2 and 3), Navigation Compose
 - Local data: Room (KSP) + DataStore
 - Remote data: Firebase Auth + Cloud Firestore
-- minSdk 24, compile/target SDK 35
+- minSdk 24, target SDK 35, compile SDK 37.1
 - Package root: `app/src/main/java/com/myapp/tadu/`
 
 ## Commands

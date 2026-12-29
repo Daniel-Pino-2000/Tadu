@@ -14,6 +14,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.myapp.tadu.R
+import com.myapp.tadu.ui.theme.disabledButtonContainer
+import com.myapp.tadu.ui.theme.disabledButtonContent
 
 @Composable
 fun ForgotPasswordDialog(
@@ -30,7 +32,8 @@ fun ForgotPasswordDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            shape = MaterialTheme.shapes.large
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
             Column(
                 modifier = Modifier
@@ -110,7 +113,11 @@ fun ForgotPasswordDialog(
                                 emailError = invalidEmailMessage
                             }
                         },
-                        enabled = email.isNotBlank()
+                        enabled = email.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(
+                            disabledContainerColor = MaterialTheme.colorScheme.disabledButtonContainer,
+                            disabledContentColor = MaterialTheme.colorScheme.disabledButtonContent,
+                        ),
                     ) {
                         Text(stringResource(R.string.auth_send_reset_link))
                     }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -310,7 +311,7 @@ fun TaskHistoryItem(task: Task, viewModel: TaskViewModel, onClick: () -> Unit) {
 @Composable
 private fun formatDate(timestamp: Long?): String {
     return if (timestamp != null) {
-        val formatter = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", Locale.getDefault())
+        val formatter = SimpleDateFormat("MMM dd, yyyy 'at' HH:mm", LocalConfiguration.current.locales[0])
         formatter.format(Date(timestamp))
     } else {
         stringResource(R.string.task_unknown_date)

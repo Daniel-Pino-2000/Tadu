@@ -4,29 +4,26 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ComposeTimeoutException
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.test.StandardTestDispatcher
 
 /**
  * The Compose rule for every UI test.
  *
- * The default dispatcher of the rule resumes an effect on the thread that woke it. A Room query
- * then writes Compose state from a database thread while the main thread composes, and Compose
- * can miss that change: the database has the task, but the list stays empty. This dispatcher
- * queues the effect and runs it on the main thread, as the app does.
+ * Use the `v2` rule. It queues each effect and runs it on the main thread, as the app does. The
+ * old rule resumes an effect on the thread that woke it. A Room query then writes Compose state
+ * from a database thread while the main thread composes, and Compose can miss that change: the
+ * database has the task, but the list stays empty.
  *
  * Call [closeScreen] after each test.
  */
-@OptIn(ExperimentalTestApi::class)
-fun createUiTestRule() = createAndroidComposeRule<ComponentActivity>(effectContext = StandardTestDispatcher())
+fun createUiTestRule() = createAndroidComposeRule<ComponentActivity>()
 
 /**
  * Closes the activity and runs the effects that this cancels, on the main thread.
@@ -99,7 +96,10 @@ fun ComposeTestRule.waitUntilGone(text: String) =
  */
 fun ComposeTestRule.tapScreen(x: Int, y: Int) {
     val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
-    waitFor("end of the last test's window") { testPackage !in shell("dumpsys window windows") }
+    waitFor("end of the last test's window") {
+        // Look only at the window list: Android 9 also names the last closed app in the dump.
+        shell("dumpsys window windows").lineSequence().none { "Window #" in it && testPackage in it }
+    }
     shell("input tap $x $y")
 }
 

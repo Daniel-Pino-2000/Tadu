@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material.icons.filled.AccessTime
@@ -37,6 +38,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myapp.tadu.notifications.canShowNotifications
 import com.myapp.tadu.settings.SettingsViewModel
 import com.myapp.tadu.ui.theme.LocalDynamicColors
+import com.myapp.tadu.ui.theme.cardDialogContainer
+import com.myapp.tadu.ui.theme.dialogContainer
+import com.myapp.tadu.ui.theme.raisedCardContainer
 import java.time.Instant
 
 enum class ReminderState {
@@ -57,6 +61,7 @@ fun ReminderSection(
     onReminderChanged: (Long?, String?) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     val themeModeValue: ThemeMode = settingsViewModel.themeMode.collectAsStateWithLifecycle().value
 
@@ -204,7 +209,7 @@ fun ReminderSection(
     // Theme-aware colors based on reminder state
     val containerColor = when (reminderState) {
         ReminderState.DISABLED -> if (isDarkTheme) {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.3f)
+            MaterialTheme.colorScheme.raisedCardContainer
         } else {
             Color.Gray.copy(alpha = 0.03f)
         }
@@ -254,6 +259,11 @@ fun ReminderSection(
     } else {
         containerColor
     }
+
+    val chipBorder = AssistChipDefaults.assistChipBorder(
+        enabled = true,
+        borderColor = MaterialTheme.colorScheme.outline,
+    )
 
     // Main Reminder Card
     Card(
@@ -320,7 +330,8 @@ fun ReminderSection(
                             ReminderState.EXPIRED -> if (isDarkTheme) Color(0xFFFF8A65).copy(alpha = 0.4f) else Color(0xFFFF7043).copy(alpha = 0.3f)
                             ReminderState.PERMISSION_DENIED -> Color(0xFFFFA726).copy(alpha = 0.3f)
                             else -> accentColor.copy(alpha = 0.3f)
-                        }
+                        },
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
                     ),
                     modifier = Modifier.scale(0.85f)
                 )
@@ -381,6 +392,7 @@ fun ReminderSection(
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = Color(0xFFFFA726).copy(alpha = if (isDarkTheme) 0.15f else 0.1f)
                         ),
+                        border = chipBorder,
                         modifier = Modifier.height(28.dp)
                     )
                 }
@@ -410,6 +422,7 @@ fun ReminderSection(
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = accentColor.copy(alpha = if (isDarkTheme) 0.15f else 0.1f)
                         ),
+                        border = chipBorder,
                         modifier = Modifier.height(28.dp)
                     )
                 }
@@ -440,6 +453,7 @@ fun ReminderSection(
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = Color(0xFFFF8A50).copy(alpha = if (isDarkTheme) 0.15f else 0.12f)
                         ),
+                        border = chipBorder,
                         modifier = Modifier.height(28.dp)
                     )
                 }
@@ -487,7 +501,7 @@ fun ReminderSection(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.cardDialogContainer),
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
@@ -559,7 +573,7 @@ fun ReminderSection(
                                     enabled = true,
                                     dateTime = dateTime
                                 )
-                                val reminderText = context.getString(
+                                val reminderText = resources.getString(
                                     R.string.reminder_set_for_short,
                                     dateTime.date,
                                     dateTime.time
@@ -763,6 +777,7 @@ private fun PermissionDialog(
     }
 
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialogContainer,
         onDismissRequest = onDismiss,
         icon = {
             Icon(
