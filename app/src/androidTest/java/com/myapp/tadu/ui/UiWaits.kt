@@ -96,7 +96,10 @@ fun ComposeTestRule.waitUntilGone(text: String) =
  */
 fun ComposeTestRule.tapScreen(x: Int, y: Int) {
     val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
-    waitFor("end of the last test's window") { testPackage !in shell("dumpsys window windows") }
+    waitFor("end of the last test's window") {
+        // Look only at the window list: Android 9 also names the last closed app in the dump.
+        shell("dumpsys window windows").lineSequence().none { "Window #" in it && testPackage in it }
+    }
     shell("input tap $x $y")
 }
 
